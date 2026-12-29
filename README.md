@@ -70,6 +70,7 @@ console.log(result.count) // 2
 
 | Pattern | Current behavior |
 | --- | --- |
+| Database URLs | Mask the username and password together in postgres, postgresql, mysql, mongodb, mongodb+srv, redis and rediss URLs. |
 | Access tokens | Labelled values such as `access_token=demo`, `APP_ACCESS_TOKEN=demo` and `"accessToken":"demo"`. |
 | Authorization headers | `Authorization: Bearer demo` becomes `Authorization: Bearer [REDACTED]`. Basic and Proxy-Authorization are also supported. Review other schemes, standalone tokens and multiline values manually. |
 | Passwords and API keys | Single-line assignments such as `password=demo`, `API_KEY: demo` and `"apiKey":"demo"`. Values become `[REDACTED]` without a reusable identifier. |
@@ -79,6 +80,15 @@ console.log(result.count) // 2
 | Unsupported | Unusual phone groupings, repeated spaces, phones attached to identifiers with a hyphen, internationalized emails, arbitrary secrets, PDFs and images. |
 
 A number that looks like a phone may be an unrelated ID. A missed match may still be sensitive. [Read the matching rules](ARCHITECTURE.md) or [inspect the test cases](redact.test.ts).
+
+### Database URLs
+
+~~~text
+Before   postgres://demo:sample@db.example:5432/shop
+After    postgres://[REDACTED]@db.example:5432/shop
+~~~
+
+The credentials count as one match. Review the host, database name and query parameters before sharing. These may identify private systems or contain other secrets. This rule expects URL-encoded reserved characters in credentials. It does not cover every database connection format.
 
 ### Checking configuration snippets
 

@@ -10,11 +10,15 @@ const field = /(?<![\p{L}\p{M}\p{N}_])(["']?(?:[a-z0-9_-]{1,64}[_-])?(?:password
 const literal = /"(?:\\[^\r\n]|[^"\\\r\n])*"|'(?:\\[^\r\n]|[^'\\\r\n])*'|(?!["'])[^\s,;]+/u
 // Keep the scheme visible and stop at the surrounding JSON or shell quote.
 const auth = /(?<![\p{L}\p{M}\p{N}_])((?:proxy-)?authorization["']?[ \t]*[:=][ \t]*["']?(?:bearer|basic)[ \t]+)([^\s"',;]+)/iu
+// Match userinfo before email or phone rules can consume part of the URI.
+// Stop at the authority boundary and keep encoded characters opaque.
+const database = /(?<![\w+.-])((?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?):\/\/)([^\s/?#@"<>]+)@(?=[^\s/?#@"'<>])/iu
 const candidates = new RegExp([
   auth.source,
   field.source + '(' + literal.source + ')',
   '(' + email.source + ')',
   phone.source,
+  database.source,
 ].join('|'), 'giu')
 
 function maskLiteral(raw: string): string {
@@ -44,8 +48,14 @@ export function redact(input: string): { text: string; count: number } {
   let count = 0
   const text = input.replace(candidates, (
     value: string, header?: string, credential?: string,
-    fieldName?: string, literalValue?: string, address?: string
+    fieldName?: string, literalValue?: string, address?: string,
+    scheme?: string, userinfo?: string
   ) => {
+    if (scheme && userinfo) {
+      if (userinfo === '[REDACTED]') return value
+      count++
+      return scheme + '[REDACTED]@'
+    }
     const prefix = header ?? fieldName
     const raw = credential ?? literalValue
     if (prefix && raw) {

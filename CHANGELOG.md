@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mask embedded credentials in PostgreSQL, MySQL, MongoDB and Redis URLs.
+
 - Mask labelled access tokens and single-line Bearer and Basic credentials in Authorization and Proxy-Authorization headers.
 
 - Mask labelled password and API key assignments with a fixed marker, preserving quotes and field names.

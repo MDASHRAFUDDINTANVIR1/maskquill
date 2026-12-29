@@ -3,6 +3,21 @@ import assert from 'node:assert/strict'
 import { redact } from './redact.ts'
 
 const cases = [
+  ['postgres URI', 'postgres://demo:sample@db.example:5432/shop', 'postgres://[REDACTED]@db.example:5432/shop', 1],
+  ['encoded characters', 'postgresql://a%40b:p%2Fq%40x@localhost/app?sslmode=require', 'postgresql://[REDACTED]@localhost/app?sslmode=require', 1],
+  ['quoted MySQL config', 'DATABASE_URL="mysql://user:demo@localhost/test"', 'DATABASE_URL="mysql://[REDACTED]@localhost/test"', 1],
+  ['mongo replica set', 'mongodb://me:demo@db1,db2/app', 'mongodb://[REDACTED]@db1,db2/app', 1],
+  ['mongo SRV', 'mongodb+srv://me:demo@cluster.example/app', 'mongodb+srv://[REDACTED]@cluster.example/app', 1],
+  ['password only', 'redis://:sample@127.0.0.1:6379/0', 'redis://[REDACTED]@127.0.0.1:6379/0', 1],
+  ['username only', 'rediss://demo@[::1]:6379', 'rediss://[REDACTED]@[::1]:6379', 1],
+  ['multiple URLs', 'MYSQL://a:b@host/x postgres://a:b@host/y', 'MYSQL://[REDACTED]@host/x postgres://[REDACTED]@host/y', 2],
+  ['no user info', 'postgresql://db.example:5432/app', 'postgresql://db.example:5432/app', 0],
+  ['path delimiter', 'mysql://db/app@local', 'mysql://db/app@local', 0],
+  ['query delimiter', 'mysql://db?tag=dev@local', 'mysql://db?tag=dev@local', 0],
+  ['fragment delimiter', 'redis://db#dev@local', 'redis://db#dev@local', 0],
+  ['no cross-line match', 'redis://demo\n@localhost', 'redis://demo\n@localhost', 0],
+  ['masked credentials', 'mysql://[REDACTED]@localhost', 'mysql://[REDACTED]@localhost', 0],
+  ['contacts beside URL', 'postgres://01700000000:demo@localhost a@b.co', 'postgres://[REDACTED]@localhost [EMAIL_1]', 2],
   ['bearer header', 'Authorization: Bearer demo.123-xyz', 'Authorization: Bearer [REDACTED]', 1],
   ['basic and tabs', 'authorization:\tbAsIc  demo+/==', 'authorization:\tbAsIc  [REDACTED]', 1],
   ['JSON header', '{"Authorization": "Bearer sample"}', '{"Authorization": "Bearer [REDACTED]"}', 1],
