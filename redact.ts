@@ -13,6 +13,18 @@ const auth = /(?<![\p{L}\p{M}\p{N}_])((?:proxy-)?authorization["']?[ \t]*[:=][ \
 // Match userinfo before email or phone rules can consume part of the URI.
 // Stop at the authority boundary and keep encoded characters opaque.
 const database = /(?<![\w+.-])((?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?):\/\/)([^\s/?#@"<>]+)@(?=[^\s/?#@"'<>])/iu
+// Keep raw delimiters and encoding intact. Decode only names for comparison.
+const dbQuery = /(?<![\w+.-])(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?):\/\/[^\s?#"'<>]*\?[^\s#"'<>]*/iu
+const sensitiveName = /^(?:user(?:name)?|password|pwd|pass|token|(?:access|refresh)[_-]?token|api[_-]?key|(?:client[_-]?)?secret|sslpassword)$/i
+
+function isSensitiveName(name: string): boolean {
+  try {
+    return sensitiveName.test(decodeURIComponent(name))
+  } catch {
+    return false
+  }
+}
+
 const candidates = new RegExp([
   auth.source,
   field.source + '(' + literal.source + ')',
@@ -20,6 +32,8 @@ const candidates = new RegExp([
   phone.source,
   database.source,
 ].join('|'), 'giu')
+
+const withQueries = new RegExp('(' + dbQuery.source + ')|' + candidates.source, 'giu')
 
 function maskLiteral(raw: string): string {
   const quote = raw.startsWith('"') || raw.startsWith("'") ? raw[0] : ''
@@ -46,11 +60,11 @@ export function redact(input: string): { text: string; count: number } {
   const reserved = new Set(input.match(/\[(?:EMAIL|PHONE)_\d+\]/g))
   const next = { EMAIL: 1, PHONE: 1 }
   let count = 0
-  const text = input.replace(candidates, (
+  function replaceMatch(
     value: string, header?: string, credential?: string,
     fieldName?: string, literalValue?: string, address?: string,
     scheme?: string, userinfo?: string
-  ) => {
+  ): string {
     if (scheme && userinfo) {
       if (userinfo === '[REDACTED]') return value
       count++
@@ -75,6 +89,25 @@ export function redact(input: string): { text: string; count: number } {
     } while (reserved.has(alias))
     seen.set(key, alias)
     return alias
+  }
+
+  function maskParameter(part: string): string {
+    const equal = part.indexOf('=')
+    if (equal < 1 || !isSensitiveName(part.slice(0, equal))) {
+      return part.replace(candidates, replaceMatch)
+    }
+    const raw = part.slice(equal + 1)
+    if (!raw || raw === '[REDACTED]') return part
+    count++
+    return part.slice(0, equal + 1) + '[REDACTED]'
+  }
+
+  // Process each query parameter separately so a password cannot swallow later options.
+  const text = input.replace(withQueries, (value: string, url: string | undefined, ...groups: (string | undefined)[]) => {
+    if (!url) return replaceMatch(value, ...groups)
+    const start = url.indexOf('?') + 1
+    const base = url.slice(0, start).replace(candidates, replaceMatch)
+    return base + url.slice(start).split('&').map(maskParameter).join('&')
   })
   return { text, count }
 }

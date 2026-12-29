@@ -88,7 +88,11 @@ Before   postgres://demo:sample@db.example:5432/shop
 After    postgres://[REDACTED]@db.example:5432/shop
 ~~~
 
-The credentials count as one match. Review the host, database name and query parameters before sharing. These may identify private systems or contain other secrets. This rule expects URL-encoded reserved characters in credentials. It does not cover every database connection format.
+For example, `mysql://db/shop?password=demo&ssl=true` becomes `mysql://db/shop?password=[REDACTED]&ssl=true`.
+
+Each nonempty sensitive query value counts separately. The matcher recognizes user, username, password, pass, pwd, sslpassword, token, access_token, refresh_token, api_key, secret and client_secret. It accepts mixed case, percent-encoded names and common hyphenated or camelCase variants. It preserves the order of ampersand-separated parameters.
+
+Review the host, database name, unrecognized parameters and fragments before sharing. These may identify private systems or contain other secrets. This rule expects URL-encoded reserved characters in credentials. It does not cover every database connection format.
 
 ### Checking configuration snippets
 

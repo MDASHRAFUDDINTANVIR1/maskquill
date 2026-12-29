@@ -19,7 +19,7 @@ npm test
 
 ### শেয়ার করার আগে
 
-ডেটাবেসের লিংকে postgres://demo:sample@db.example/shop বদলে হয় postgres://[REDACTED]@db.example/shop। ইউজারনেম ও পাসওয়ার্ড একসঙ্গে আড়াল হয়। শেয়ার করার আগে সার্ভারের ঠিকানা, ডেটাবেসের নাম আর লিংকের শেষে থাকা তথ্য নিজে দেখে নাও।
+ডেটাবেসের লিংকে postgres://demo:sample@db.example/shop বদলে হয় postgres://[REDACTED]@db.example/shop। ইউজারনেম ও পাসওয়ার্ড একসঙ্গে আড়াল হয়। লিংকের শেষে ?password=demo&ssl=true থাকলে ফলাফল হয় ?password=[REDACTED]&ssl=true। অপরিচিত নামে রাখা গোপন তথ্য থেকে যেতে পারে। শেয়ার করার আগে সার্ভারের ঠিকানা, ডেটাবেসের নাম আর লিংকের শেষে থাকা তথ্য নিজে দেখে নাও।
 
 এখন Authorization: Bearer demo লিখলে ফলাফল হয় Authorization: Bearer [REDACTED]। Basic হেডার এবং access_token নামের মানও আড়াল হয়। লেবেল ছাড়া টোকেন বা একাধিক লাইনের মান নিজে যাচাই করো।
 

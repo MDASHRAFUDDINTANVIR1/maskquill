@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mask sensitive database URL query parameters while keeping other connection settings in order.
+
 - Mask embedded credentials in PostgreSQL, MySQL, MongoDB and Redis URLs.
 
 - Mask labelled access tokens and single-line Bearer and Basic credentials in Authorization and Proxy-Authorization headers.

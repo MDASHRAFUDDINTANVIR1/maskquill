@@ -3,6 +3,19 @@ import assert from 'node:assert/strict'
 import { redact } from './redact.ts'
 
 const cases = [
+  ['whole secret takes precedence', 'password="mysql://db?a=1"', 'password="[REDACTED]"', 1],
+  ['preserve options', 'postgres://db/a?password=demo&sslmode=require', 'postgres://db/a?password=[REDACTED]&sslmode=require', 1],
+  ['both credential locations', 'mysql://u:p@db/a?user=demo&pwd=sample&port=3306', 'mysql://[REDACTED]@db/a?user=[REDACTED]&pwd=[REDACTED]&port=3306', 3],
+  ['encoded key and value', 'mongodb+srv://db/a?%74oken=a%26b%3Dc&n=1', 'mongodb+srv://db/a?%74oken=[REDACTED]&n=1', 1],
+  ['repeated names', 'redis://db?Token=a&TOKEN=b#top', 'redis://db?Token=[REDACTED]&TOKEN=[REDACTED]#top', 2],
+  ['quoted config', 'URL="rediss://db?api_key=demo&tls=true"', 'URL="rediss://db?api_key=[REDACTED]&tls=true"', 1],
+  ['blank and flag', 'mysql://db?password=&token&x=1', 'mysql://db?password=&token&x=1', 0],
+  ['already masked query', 'postgres://db?password=[REDACTED]&n=1', 'postgres://db?password=[REDACTED]&n=1', 0],
+  ['unrelated names', 'postgres://db?token_count=1&userMode=on&ssl=true', 'postgres://db?token_count=1&userMode=on&ssl=true', 0],
+  ['malformed escape', 'mongodb://db?bad%=ok&accessToken=demo==', 'mongodb://db?bad%=ok&accessToken=[REDACTED]', 1],
+  ['multiple links', 'redis://db?secret=x mysql://db?clientSecret=y', 'redis://db?secret=[REDACTED] mysql://db?clientSecret=[REDACTED]', 2],
+  ['keep contact aliases', 'a@b.co mysql://db?email=a@b.co&username=x@y.co', '[EMAIL_1] mysql://db?email=[EMAIL_1]&username=[REDACTED]', 3],
+  ['unrelated URL', 'https://example.org/?user=demo', 'https://example.org/?user=demo', 0],
   ['postgres URI', 'postgres://demo:sample@db.example:5432/shop', 'postgres://[REDACTED]@db.example:5432/shop', 1],
   ['encoded characters', 'postgresql://a%40b:p%2Fq%40x@localhost/app?sslmode=require', 'postgresql://[REDACTED]@localhost/app?sslmode=require', 1],
   ['quoted MySQL config', 'DATABASE_URL="mysql://user:demo@localhost/test"', 'DATABASE_URL="mysql://[REDACTED]@localhost/test"', 1],
