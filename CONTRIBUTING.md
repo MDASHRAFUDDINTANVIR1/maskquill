@@ -1,6 +1,6 @@
 # Contributing to MaskQuill
 
-A short, invented example of a missed match is a useful first contribution. English and Bangla reports are welcome.
+A short, invented example of a missed match is a useful first contribution. Write reports, documentation, code comments and demo text in English. Use Unicode escapes for non-ASCII digit fixtures.
 
 ## Report a matching issue
 

@@ -6,12 +6,12 @@
 <p align="center"><strong>Local text masking for AI prompts, support tickets and logs</strong></p>
 <p align="center">TypeScript &nbsp; · &nbsp; Node.js 24+ &nbsp; · &nbsp; Zero runtime dependencies &nbsp; · &nbsp; Apache 2.0</p>
 
-**Keep the order number. Mask the phone number.** MaskQuill replaces common email addresses and Bangladeshi mobile numbers with readable labels on your device. Repeated values keep the same label within a single message, even when the digits switch between Bangla and English.
+**Keep the order number. Mask the phone number.** MaskQuill scans text on your device. It labels repeated contacts consistently and hides supported passwords, access tokens and database credentials.
 
 > [!IMPORTANT]
 > **Early prototype.** Review the result before sharing. Names, street addresses and secrets outside supported formats can pass through unchanged. Use synthetic data while evaluating the toolkit.
 
-[Example](#example) · [Quick start](#quick-start) · [Use cases](#use-cases) · [API](#api) · [Coverage](#coverage) · [Privacy](#privacy) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [বাংলা](BANGLA.md)
+[Example](#example) · [Quick start](#quick-start) · [Use cases](#use-cases) · [API](#api) · [Coverage](#coverage) · [Privacy](#privacy) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Phone formats](BANGLA.md)
 
 ## Example
 
@@ -20,13 +20,15 @@ A support agent needs help drafting a reply. The ticket mentions the same phone 
 **Input** · Synthetic support ticket
 
 ```text
-অর্ডার MQ-42। ফোন ০১৭০০০০০০০০। Email demo@example.com. Call +8801700000000.
+Can you check order MQ-42? Call 01700-000000 or email demo@example.com.
+My international number is +8801700000000.
 ```
 
 **Output** · Three matches, two distinct labels
 
 ```text
-অর্ডার MQ-42। ফোন [PHONE_1]। Email [EMAIL_1]. Call [PHONE_1].
+Can you check order MQ-42? Call [PHONE_1] or email [EMAIL_1].
+My international number is [PHONE_1].
 ```
 
 The order reference remains visible. If it could identify a customer, remove it manually.
@@ -42,7 +44,14 @@ npm run demo
 npm test
 ```
 
-The demo prints the masked ticket and `Matches: 3`. There is no published npm release yet.
+The default demo prints the masked ticket and `Matches: 3`. Try two more examples without entering any personal data.
+
+| Command | What to look for |
+| --- | --- |
+| `npm run demo -- config` | The API key and bearer token disappear. Their labels stay visible. |
+| `npm run demo -- database` | Credentials disappear. The database name and SSL setting remain. |
+
+There is no published npm release yet.
 
 ## Use cases
 
@@ -50,7 +59,7 @@ The demo prints the masked ticket and `Matches: 3`. There is no published npm re
 | --- | --- | --- |
 | Draft an AI prompt from a ticket | Contact emails and supported mobile numbers | Customer names and identifying details |
 | Share a log excerpt in a bug report | Repeated email addresses | Tokens, headers, IPs and private URLs |
-| Prepare a bilingual training example | Phone numbers written with either digit set | Unusual number formats, street addresses and order IDs |
+| Prepare a training example | Phone numbers written with either digit set | Unusual number formats, street addresses and order IDs |
 
 ## API
 

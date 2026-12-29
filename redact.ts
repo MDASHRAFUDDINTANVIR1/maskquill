@@ -3,7 +3,7 @@
 const email = /(?<![\p{L}\p{M}\p{N}._%+@-])[a-z0-9_%+-]+(?:[.'][a-z0-9_%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?![\p{L}\p{M}\p{N}_@-]|\.[\p{L}\p{N}])/iu
 // Accept 5+6, 5+3+3 and 3+4+4 groupings without joining lines or table columns.
 // Avoid consuming the numeric part of hyphenated identifiers such as MQ-01700-000000.
-const phone = /(?<![\p{L}\p{M}\p{N}_+])(?<![\p{L}\p{M}\p{N}_]-)(?:\+?[8৮][8৮][ -]?)?[0০][ -]?[1১][3-9৩-৯](?:[0-9০-৯]{2}[ -]?[0-9০-৯]{3}[ -]?[0-9০-৯]{3}|[ -][0-9০-৯]{4}[ -][0-9০-৯]{4})(?!-?[\p{L}\p{M}\p{N}_])/u
+const phone = /(?<![\p{L}\p{M}\p{N}_+])(?<![\p{L}\p{M}\p{N}_]-)(?:\+?[8\u09ee][8\u09ee][ -]?)?[0\u09e6][ -]?[1\u09e7][3-9\u09e9-\u09ef](?:[0-9\u09e6-\u09ef]{2}[ -]?[0-9\u09e6-\u09ef]{3}[ -]?[0-9\u09e6-\u09ef]{3}|[ -][0-9\u09e6-\u09ef]{4}[ -][0-9\u09e6-\u09ef]{4})(?!-?[\p{L}\p{M}\p{N}_])/u
 // Match a labelled assignment as a unit so embedded emails cannot split its value.
 // Keep horizontal whitespace and delimiters. Never cross a line to find a value.
 const field = /(?<![\p{L}\p{M}\p{N}_])(["']?(?:[a-z0-9_-]{1,64}[_-])?(?:password|api[ _-]?key|access[ _-]?token)["']?[ \t]*[:=][ \t]*)/iu
@@ -50,7 +50,7 @@ function emailKey(address: string): string {
 
 function localNumber(value: string): string {
   return value.replace(/[ -]/g, '')
-    .replace(/[০-৯]/g, digit => String(digit.charCodeAt(0) - 0x09e6))
+    .replace(/[\u09e6-\u09ef]/g, digit => String(digit.charCodeAt(0) - 0x09e6))
     .replace(/^\+?88/, '')
 }
 

@@ -1,28 +1,22 @@
-# MaskQuill বাংলায়
+# Bangladesh mobile number formats
 
-[English README](README.md) · [কোড](redact.ts) · [পরিকল্পনা](ROADMAP.md)
+[Quick start](README.md#quick-start) · [Coverage](README.md#coverage) · [Test cases](redact.test.ts)
 
-সাপোর্ট চ্যাট থেকে কোনো সমস্যা বোঝাতে চাইলে গ্রাহকের ফোন নম্বর বা ইমেইল সব সময় লাগে না। MaskQuill নিজের ডিভাইসে লেখার ওই অংশগুলো বদলে দেয়। একই নম্বর বাংলা ও ইংরেজি অঙ্কে লেখা থাকলেও একই চিহ্ন দেখায়।
+MaskQuill compares mobile numbers after converting Bengali digits to ASCII, removing supported spaces and hyphens, and stripping the country prefix. This happens only during matching. The surrounding text stays intact.
 
-### প্রথমবার চালাতে
+## One contact, three formats
 
-Git ও Node.js ২৪ বা পরের সংস্করণ লাগবে। টার্মিনালে চালাও।
+| Input in a single message | Output |
+| --- | --- |
+| `01700-000000` | `[PHONE_1]` |
+| `+880 1700 000000` | `[PHONE_1]` |
+| `017 0000 0000` | `[PHONE_1]` |
+| `MQ-01700-000000` | `MQ-01700-000000` |
 
-```sh
-git clone https://github.com/MDASHRAFUDDINTANVIR1/maskquill.git
-cd maskquill
-npm run demo
-npm test
-```
+The last example looks like an order code. Review identifiers carefully because this rule can also skip a real number attached to a label by a hyphen.
 
-উদাহরণে ফোন নম্বর দুবার আর ইমেইল একবার আছে। তাই ফলাফলে তিনটি মিল দেখাবে। কোড দেখতে [support.ts](support.ts) খোলো।
+## Try it locally
 
-### শেয়ার করার আগে
+Run `npm run demo -- support` with Node.js 24 or later. The sample includes two forms of the same mobile number and one email address. Expect three matches and two unique labels.
 
-ডেটাবেসের লিংকে postgres://demo:sample@db.example/shop বদলে হয় postgres://[REDACTED]@db.example/shop। ইউজারনেম ও পাসওয়ার্ড একসঙ্গে আড়াল হয়। লিংকের শেষে ?password=demo&ssl=true থাকলে ফলাফল হয় ?password=[REDACTED]&ssl=true। অপরিচিত নামে রাখা গোপন তথ্য থেকে যেতে পারে। শেয়ার করার আগে সার্ভারের ঠিকানা, ডেটাবেসের নাম আর লিংকের শেষে থাকা তথ্য নিজে দেখে নাও।
-
-এখন Authorization: Bearer demo লিখলে ফলাফল হয় Authorization: Bearer [REDACTED]। Basic হেডার এবং access_token নামের মানও আড়াল হয়। লেবেল ছাড়া টোকেন বা একাধিক লাইনের মান নিজে যাচাই করো।
-
-এক লাইনে `password=demo` বা `API_KEY=demo` লিখলে মানের জায়গায় `[REDACTED]` দেখা যাবে। উদ্ধৃতিচিহ্ন ছাড়া ফাঁক, কমা বা সেমিকোলনের পরের অংশ থেকে যেতে পারে।
-
-০১৭০০-০০০০০০ ও ০১৭০০ ০০০০০০ একই নম্বর হিসেবে ধরা হয়। নাম, ঠিকানা, পাসওয়ার্ড, API key, অর্ডার নম্বর, অস্বাভাবিকভাবে ভাগ করা বা আইডির সঙ্গে হাইফেন দিয়ে জোড়া ফোন নম্বর থেকে যেতে পারে। ফলাফল নিজে পড়ে দেখো। পরীক্ষার জন্য বানানো তথ্য ব্যবহার করো। GitHub-এ আসল গ্রাহকের তথ্য দিও না।
+The matcher checks number patterns only. It cannot verify ownership or whether a number is active.

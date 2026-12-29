@@ -1,6 +1,19 @@
 import { redact } from './redact.ts'
 
-const ticket = 'অর্ডার MQ-42। ফোন ০১৭০০০০০০০০। Email demo@example.com. Call +8801700000000.'
-const { text, count } = redact(ticket)
-console.log(text)
-console.log('Matches:', count)
+const examples = new Map([
+  ['support', "Can you check order MQ-42? Call 01700-000000 or email demo@example.com.\nMy international number is +8801700000000."],
+  ['config', 'API_KEY=sample-key\nAuthorization: Bearer example-token'],
+  ['database', 'mysql://demo:sample@db.example/shop?password=demo&ssl=true']
+])
+
+const selection = process.argv[2] ?? 'support'
+const sample = examples.get(selection)
+
+if (sample === undefined) {
+  console.error('Choose a demo: support, config or database.')
+  process.exitCode = 1
+} else {
+  const { text, count } = redact(sample)
+  console.log(text)
+  console.log('Matches:', count)
+}

@@ -50,7 +50,7 @@ const cases = [
   ['JSON fields', '{"apiKey":"demo","password":"test"}', '{"apiKey":"[REDACTED]","password":"[REDACTED]"}', 2],
   ['escaped quote', 'password="demo\\" text"', 'password="[REDACTED]"', 1],
   ['key header', 'X-API-Key: demo-token', 'X-API-Key: [REDACTED]', 1],
-  ['Bangla context', 'নমুনা API key: পরীক্ষা', 'নমুনা API key: [REDACTED]', 1],
+  ['API key with context', 'Sample API key: example', 'Sample API key: [REDACTED]', 1],
   ['secret precedence', 'password=demo@example.com email=a@b.co', 'password=[REDACTED] email=[EMAIL_1]', 2],
   ['field boundary', 'newpassword=ok api_key_count=3', 'newpassword=ok api_key_count=3', 0],
   ['empty assignments', 'password=""\nAPI_KEY=\nnext', 'password=""\nAPI_KEY=\nnext', 0],
@@ -59,15 +59,15 @@ const cases = [
   ['no label', 'Please reset your password', 'Please reset your password', 0],
   ['internal apostrophe', "o'neil@example.com", '[EMAIL_1]', 1],
   ['quoted address', "'demo@example.com'", "'[EMAIL_1]'", 1],
-  ['apostrophe and tag', "ইমেইল d'arcy.dev+shop@mail.example.org।", 'ইমেইল [EMAIL_1]।', 1],
+  ['apostrophe and tag', "Email d'arcy.dev+shop@mail.example.org\u0964", 'Email [EMAIL_1]\u0964', 1],
   ['domain case', 'a@EXAMPLE.com a@example.COM', '[EMAIL_1] [EMAIL_1]', 2],
   ['mailbox case', 'A@example.com a@example.com', '[EMAIL_1] [EMAIL_2]', 2],
   ['distinct tags', 'a+x@example.com a+y@example.com', '[EMAIL_1] [EMAIL_2]', 2],
   ['reserved email number', "[EMAIL_1] o'neil@EXAMPLE.org o'neil@example.org", '[EMAIL_1] [EMAIL_2] [EMAIL_2]', 2],
   ['invalid dots', 'a..b@example.com', 'a..b@example.com', 0],
   ['local hyphen', '01700-000000', '[PHONE_1]', 1],
-  ['same contact across scripts', '০১৭০০ ০০০০০০ / +880 1700 000000 / 01700000000', '[PHONE_1] / [PHONE_1] / [PHONE_1]', 3],
-  ['mixed groups', 'ফোন +৮৮-০১৭০০-000-০০০।', 'ফোন [PHONE_1]।', 1],
+  ['same contact across scripts', '\u09e6\u09e7\u09ed\u09e6\u09e6 \u09e6\u09e6\u09e6\u09e6\u09e6\u09e6 / +880 1700 000000 / 01700000000', '[PHONE_1] / [PHONE_1] / [PHONE_1]', 3],
+  ['mixed groups', 'Phone +\u09ee\u09ee-\u09e6\u09e7\u09ed\u09e6\u09e6-000-\u09e6\u09e6\u09e6\u0964', 'Phone [PHONE_1]\u0964', 1],
   ['two contacts', '017 0000 0000, 01800 000000', '[PHONE_1], [PHONE_2]', 2],
   ['order code', 'MQ-01700-000000', 'MQ-01700-000000', 0],
   ['order suffix', '01700-000000-TX', '01700-000000-TX', 0],
@@ -76,17 +76,17 @@ const cases = [
   ['separate fields', '01700  000000', '01700  000000', 0],
   ['country code', '+88 01700-000000', '[PHONE_1]', 1],
   ['empty', '', '', 0],
-  ['order and price', 'MQ-42 • ৳১,২৫০', 'MQ-42 • ৳১,২৫০', 0],
+  ['order and price', 'MQ-42 • \u09f3\u09e7,\u09e8\u09eb\u09e6', 'MQ-42 • \u09f3\u09e7,\u09e8\u09eb\u09e6', 0],
   ['punctuation', '(a+b@example.org), x@y.co.', '([EMAIL_1]), [EMAIL_2].', 2],
   ['repeated email', 'a@b.co a@b.co', '[EMAIL_1] [EMAIL_1]', 2],
-  ['same number', '০১৭০০০০০০০০ +8801700000000 8801700000000', '[PHONE_1] [PHONE_1] [PHONE_1]', 3],
-  ['mixed digits', 'ফোন 01৭০০0০০০০০।', 'ফোন [PHONE_1]।', 1],
+  ['same number', '\u09e6\u09e7\u09ed\u09e6\u09e6\u09e6\u09e6\u09e6\u09e6\u09e6\u09e6 +8801700000000 8801700000000', '[PHONE_1] [PHONE_1] [PHONE_1]', 3],
+  ['mixed digits', 'Phone 01\u09ed\u09e6\u09e60\u09e6\u09e6\u09e6\u09e6\u09e6\u0964', 'Phone [PHONE_1]\u0964', 1],
   ['long ID', '9017000000009', '9017000000009', 0],
   ['embedded ID', 'TX01700000000', 'TX01700000000', 0],
   ['existing alias', '[EMAIL_1] a@b.co', '[EMAIL_1] [EMAIL_2]', 1],
   ['email precedence', '01700000000@example.com', '[EMAIL_1]', 1],
   ['line breaks', 'a@b.co\n01700000000', '[EMAIL_1]\n[PHONE_1]', 2],
-  ['international prefix', '+৮৮০১৭০০০০০০০০', '[PHONE_1]', 1]
+  ['international prefix', '+\u09ee\u09ee\u09e6\u09e7\u09ed\u09e6\u09e6\u09e6\u09e6\u09e6\u09e6\u09e6\u09e6', '[PHONE_1]', 1]
 ] as const
 
 for (const [name, input, text, count] of cases) {
@@ -95,3 +95,18 @@ for (const [name, input, text, count] of cases) {
     assert.equal(redact(text).text, text)
   })
 }
+
+test('English support demo keeps one label per contact', () => {
+  assert.deepEqual(redact("Can you check order MQ-42? Call 01700-000000 or email demo@example.com.\nMy international number is +8801700000000."), {
+    text: "Can you check order MQ-42? Call [PHONE_1] or email [EMAIL_1].\nMy international number is [PHONE_1].",
+    count: 3
+  })
+})
+
+test('Unicode text around a labelled value stays intact', () => {
+  const prefix = '\u09a8\u09ae\u09c1\u09a8\u09be API key: '
+  assert.deepEqual(redact(prefix + '\u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be'), {
+    text: prefix + '[REDACTED]',
+    count: 1
+  })
+})

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add English support, configuration and database demos. Keep regional digit detection and use English throughout the guides.
+
 - Mask sensitive database URL query parameters while keeping other connection settings in order.
 
 - Mask embedded credentials in PostgreSQL, MySQL, MongoDB and Redis URLs.
@@ -15,5 +17,5 @@
 - Recognize common spaced and hyphenated Bangladesh mobile numbers and skip hyphen-linked IDs.
 
 - Added local email and Bangladesh mobile masking with per-call labels.
-- Added a bilingual support ticket demo and regression tests.
+- Added a support ticket demo and regression tests.
 - Documented coverage, privacy boundaries and contribution steps in the project guides.
