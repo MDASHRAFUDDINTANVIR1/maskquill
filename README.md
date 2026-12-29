@@ -9,7 +9,7 @@
 **Keep the order number. Mask the phone number.** MaskQuill replaces common email addresses and Bangladeshi mobile numbers with readable labels on your device. Repeated values keep the same label within a single message, even when the digits switch between Bangla and English.
 
 > [!IMPORTANT]
-> **Early prototype.** Review the result before sharing. Names, addresses, passwords and API keys can pass through unchanged. Use synthetic data while evaluating the toolkit.
+> **Early prototype.** Review the result before sharing. Names, street addresses and secrets outside supported formats can pass through unchanged. Use synthetic data while evaluating the toolkit.
 
 [Example](#example) · [Quick start](#quick-start) · [Use cases](#use-cases) · [API](#api) · [Coverage](#coverage) · [Privacy](#privacy) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [বাংলা](BANGLA.md)
 
@@ -70,12 +70,22 @@ console.log(result.count) // 2
 
 | Pattern | Current behavior |
 | --- | --- |
+| Passwords and API keys | Single-line assignments such as `password=demo`, `API_KEY: demo` and `"apiKey":"demo"`. Values become `[REDACTED]` without a reusable identifier. |
 | Email | Common ASCII addresses, including plus tags and internal apostrophes. Domain case is ignored when assigning labels. Mailbox case and tags stay distinct. |
 | Bangladesh mobile | 11 digits starting with 013–019, optionally prefixed by 88 or +88. Examples include 01700-000000, 017 0000 0000 and +880 1700 000000. |
 | Digit scripts | Bangla, English and mixed digits normalize to the same mobile number. |
 | Unsupported | Unusual phone groupings, repeated spaces, phones attached to identifiers with a hyphen, internationalized emails, arbitrary secrets, PDFs and images. |
 
 A number that looks like a phone may be an unrelated ID. A missed match may still be sensitive. [Read the matching rules](ARCHITECTURE.md) or [inspect the test cases](redact.test.ts).
+
+### Checking configuration snippets
+
+Use quotes around values containing spaces, commas or semicolons. Unquoted values stop at the first of those separators or other whitespace. This rule can miss parts of a secret. Check multiline values, malformed quotes and unlabelled keys manually. The matcher reads text and does not parse a configuration file.
+
+```text
+Before   SERVICE_API_KEY=demo-key
+After    SERVICE_API_KEY=[REDACTED]
+```
 
 ## Privacy
 

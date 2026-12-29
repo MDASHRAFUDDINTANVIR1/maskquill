@@ -3,6 +3,19 @@ import assert from 'node:assert/strict'
 import { redact } from './redact.ts'
 
 const cases = [
+  ['password assignment', 'password=demo!42', 'password=[REDACTED]', 1],
+  ['environment key', 'export SERVICE_API_KEY=demo-key==', 'export SERVICE_API_KEY=[REDACTED]', 1],
+  ['quoted spaces', "Password : 'demo phrase'", "Password : '[REDACTED]'", 1],
+  ['JSON fields', '{"apiKey":"demo","password":"test"}', '{"apiKey":"[REDACTED]","password":"[REDACTED]"}', 2],
+  ['escaped quote', 'password="demo\\" text"', 'password="[REDACTED]"', 1],
+  ['key header', 'X-API-Key: demo-token', 'X-API-Key: [REDACTED]', 1],
+  ['Bangla context', 'নমুনা API key: পরীক্ষা', 'নমুনা API key: [REDACTED]', 1],
+  ['secret precedence', 'password=demo@example.com email=a@b.co', 'password=[REDACTED] email=[EMAIL_1]', 2],
+  ['field boundary', 'newpassword=ok api_key_count=3', 'newpassword=ok api_key_count=3', 0],
+  ['empty assignments', 'password=""\nAPI_KEY=\nnext', 'password=""\nAPI_KEY=\nnext', 0],
+  ['existing mask', 'password=[REDACTED]', 'password=[REDACTED]', 0],
+  ['adjacent fields', 'password=demo;api_key=demo', 'password=[REDACTED];api_key=[REDACTED]', 2],
+  ['no label', 'Please reset your password', 'Please reset your password', 0],
   ['internal apostrophe', "o'neil@example.com", '[EMAIL_1]', 1],
   ['quoted address', "'demo@example.com'", "'[EMAIL_1]'", 1],
   ['apostrophe and tag', "ইমেইল d'arcy.dev+shop@mail.example.org।", 'ইমেইল [EMAIL_1]।', 1],

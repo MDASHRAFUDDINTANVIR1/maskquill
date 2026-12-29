@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mask labelled password and API key assignments with a fixed marker, preserving quotes and field names.
+
 - Mask complete email addresses with internal apostrophes and reuse labels across domain capitalization changes.
 
 - Recognize common spaced and hyphenated Bangladesh mobile numbers and skip hyphen-linked IDs.
