@@ -70,6 +70,8 @@ console.log(result.count) // 2
 
 | Pattern | Current behavior |
 | --- | --- |
+| Access tokens | Labelled values such as `access_token=demo`, `APP_ACCESS_TOKEN=demo` and `"accessToken":"demo"`. |
+| Authorization headers | `Authorization: Bearer demo` becomes `Authorization: Bearer [REDACTED]`. Basic and Proxy-Authorization are also supported. Review other schemes, standalone tokens and multiline values manually. |
 | Passwords and API keys | Single-line assignments such as `password=demo`, `API_KEY: demo` and `"apiKey":"demo"`. Values become `[REDACTED]` without a reusable identifier. |
 | Email | Common ASCII addresses, including plus tags and internal apostrophes. Domain case is ignored when assigning labels. Mailbox case and tags stay distinct. |
 | Bangladesh mobile | 11 digits starting with 013–019, optionally prefixed by 88 or +88. Examples include 01700-000000, 017 0000 0000 and +880 1700 000000. |

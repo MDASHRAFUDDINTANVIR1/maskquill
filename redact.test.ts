@@ -3,6 +3,19 @@ import assert from 'node:assert/strict'
 import { redact } from './redact.ts'
 
 const cases = [
+  ['bearer header', 'Authorization: Bearer demo.123-xyz', 'Authorization: Bearer [REDACTED]', 1],
+  ['basic and tabs', 'authorization:\tbAsIc  demo+/==', 'authorization:\tbAsIc  [REDACTED]', 1],
+  ['JSON header', '{"Authorization": "Bearer sample"}', '{"Authorization": "Bearer [REDACTED]"}', 1],
+  ['quoted header line', "'Authorization: Bearer sample'", "'Authorization: Bearer [REDACTED]'", 1],
+  ['proxy header', 'Proxy-Authorization: Basic sample==', 'Proxy-Authorization: Basic [REDACTED]', 1],
+  ['environment token', 'APP_ACCESS_TOKEN=sample==', 'APP_ACCESS_TOKEN=[REDACTED]', 1],
+  ['JSON token', '{"accessToken":"demo@example.com"}', '{"accessToken":"[REDACTED]"}', 1],
+  ['token and phone', 'access-token: sample; 01700000000', 'access-token: [REDACTED]; [PHONE_1]', 2],
+  ['two headers', 'Authorization: Bearer one\r\nAuthorization: Basic two', 'Authorization: Bearer [REDACTED]\r\nAuthorization: Basic [REDACTED]', 2],
+  ['no cross-line capture', 'Authorization: Bearer\nKeep this', 'Authorization: Bearer\nKeep this', 0],
+  ['no value', 'access_token=""', 'access_token=""', 0],
+  ['header already masked', 'Authorization: Bearer [REDACTED]', 'Authorization: Bearer [REDACTED]', 0],
+  ['unrelated fields', 'access_token_count=3 reauthorization: Bearer example', 'access_token_count=3 reauthorization: Bearer example', 0],
   ['password assignment', 'password=demo!42', 'password=[REDACTED]', 1],
   ['environment key', 'export SERVICE_API_KEY=demo-key==', 'export SERVICE_API_KEY=[REDACTED]', 1],
   ['quoted spaces', "Password : 'demo phrase'", "Password : '[REDACTED]'", 1],
