@@ -1,0 +1,15 @@
+# How matching works
+
+[Overview](README.md) · [Implementation](redact.ts) · [Tests](redact.test.ts)
+
+1. Reserve any existing numbered email and phone labels in the input.
+2. Scan left to right. An email match consumes the entire address, so a numeric mailbox stays inside one label.
+3. Convert Bangla phone digits to ASCII and remove the country prefix for comparison. Compare email strings exactly.
+4. Reuse an existing label or allocate the next free number for that category.
+5. Return the rewritten text and match count. The maps stay inside the function call.
+
+## Design limits
+
+The patterns match shapes, not the ownership or validity of an address or phone. Separate calls cannot link a person across messages. JavaScript garbage collection provides no secure-erasure guarantee.
+
+Keep file handling, user interfaces and logging outside the core. When adding a detector, document overlap precedence and include a negative example.

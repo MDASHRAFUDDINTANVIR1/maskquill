@@ -1,0 +1,12 @@
+{
+  "name": "maskquill",
+  "version": "0.1.0-dev",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "demo": "node support.ts",
+    "test": "node --test redact.test.ts"
+  }
+}

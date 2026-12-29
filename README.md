@@ -1,2 +1,92 @@
-# maskquill
-Mask sensitive details before sharing AI prompts, support tickets and logs. A local TypeScript toolkit for English and Bangla text.
+<p align="center">
+  <img src="./maskquill.png" alt="MaskQuill — Hide sensitive data. Preserve the context." width="100%">
+</p>
+
+<h1 align="center">MaskQuill</h1>
+<p align="center"><strong>Local text masking for AI prompts, support tickets and logs</strong></p>
+<p align="center">TypeScript &nbsp; · &nbsp; Node.js 24+ &nbsp; · &nbsp; Zero runtime dependencies &nbsp; · &nbsp; Apache 2.0</p>
+
+**Keep the order number. Mask the phone number.** MaskQuill replaces common email addresses and Bangladeshi mobile numbers with readable labels on your device. Repeated values keep the same label within a single message, even when the digits switch between Bangla and English.
+
+> [!IMPORTANT]
+> **Early prototype.** Review the result before sharing. Names, addresses, passwords and API keys can pass through unchanged. Use synthetic data while evaluating the toolkit.
+
+[Example](#example) · [Quick start](#quick-start) · [Use cases](#use-cases) · [API](#api) · [Coverage](#coverage) · [Privacy](#privacy) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [বাংলা](BANGLA.md)
+
+## Example
+
+A support agent needs help drafting a reply. The ticket mentions the same phone number twice.
+
+**Input** · Synthetic support ticket
+
+```text
+অর্ডার MQ-42। ফোন ০১৭০০০০০০০০। Email demo@example.com. Call +8801700000000.
+```
+
+**Output** · Three matches, two distinct labels
+
+```text
+অর্ডার MQ-42। ফোন [PHONE_1]। Email [EMAIL_1]. Call [PHONE_1].
+```
+
+The order reference remains visible. If it could identify a customer, remove it manually.
+
+## Quick start
+
+Install [Node.js 24 or later](https://nodejs.org/) and Git. Run the example directly from the repository. No install step or API key is required.
+
+```sh
+git clone https://github.com/MDASHRAFUDDINTANVIR1/maskquill.git
+cd maskquill
+npm run demo
+npm test
+```
+
+The demo prints the masked ticket and `Matches: 3`. There is no published npm release yet.
+
+## Use cases
+
+| Task | What MaskQuill can help remove | What to check yourself |
+| --- | --- | --- |
+| Draft an AI prompt from a ticket | Contact emails and supported mobile numbers | Customer names and identifying details |
+| Share a log excerpt in a bug report | Repeated email addresses | Tokens, headers, IPs and private URLs |
+| Prepare a bilingual training example | Phone numbers written with either digit set | Spaced numbers, street addresses and order IDs |
+
+## API
+
+Save this as `try.ts` beside [redact.ts](redact.ts) and run `node try.ts`.
+
+```ts
+import { redact } from './redact.ts'
+
+const result = redact('Reply to demo@example.com or demo@example.com.')
+console.log(result.text)  // Reply to [EMAIL_1] or [EMAIL_1].
+console.log(result.count) // 2
+```
+
+`redact(input: string)` returns a new string in `text` and the number of matched occurrences in `count`. A fresh call starts a fresh set of labels. Existing labels such as `[EMAIL_1]` are skipped when assigning new ones.
+
+## Coverage
+
+| Pattern | Current behavior |
+| --- | --- |
+| Email | Common ASCII addresses, including plus tags. Exact repeats share a label. |
+| Bangladesh mobile | Contiguous 11-digit numbers starting with 013–019, optionally prefixed by 88 or +88. |
+| Digit scripts | Bangla, English and mixed digits normalize to the same mobile number. |
+| Unsupported | Spaced or hyphenated phones, internationalized emails, arbitrary secrets, PDFs and images. |
+
+A number that looks like a phone may be an unrelated ID. A missed match may still be sensitive. [Read the matching rules](ARCHITECTURE.md) or [inspect the test cases](redact.test.ts).
+
+## Privacy
+
+The core runs in memory. It makes no network requests, writes no files and returns no lookup table. The demo prints the result to your terminal. Your editor, shell, clipboard and any service you paste into are outside the toolkit's control.
+
+**Can I restore the original text?** The current API discards the mapping after each call. Keep your original separately if you need it.
+
+**Can I use it in a browser?** The current demo runs in Node.js. A review interface is on the [roadmap](ROADMAP.md).
+
+## Project links
+
+[Contribution guide](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changes](CHANGELOG.md) · [Report a bug](https://github.com/MDASHRAFUDDINTANVIR1/maskquill/issues/new)
+
+Maintained by [Md Ashraf Uddin Tanvir](https://github.com/MDASHRAFUDDINTANVIR1). Licensed under [Apache 2.0](LICENSE).
