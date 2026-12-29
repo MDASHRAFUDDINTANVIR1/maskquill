@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recognize common spaced and hyphenated Bangladesh mobile numbers and skip hyphen-linked IDs.
+
 - Added local email and Bangladesh mobile masking with per-call labels.
 - Added a bilingual support ticket demo and regression tests.
 - Documented coverage, privacy boundaries and contribution steps in the project guides.

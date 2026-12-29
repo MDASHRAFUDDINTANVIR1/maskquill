@@ -4,7 +4,7 @@
 
 1. Reserve any existing numbered email and phone labels in the input.
 2. Scan left to right. An email match consumes the entire address, so a numeric mailbox stays inside one label.
-3. Convert Bangla phone digits to ASCII and remove the country prefix for comparison. Compare email strings exactly.
+3. Strip matched spaces and hyphens, convert Bangla phone digits to ASCII and remove the country prefix for comparison. Compare email strings exactly.
 4. Reuse an existing label or allocate the next free number for that category.
 5. Return the rewritten text and match count. The maps stay inside the function call.
 

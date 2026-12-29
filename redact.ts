@@ -1,11 +1,14 @@
-// The prototype handles common ASCII addresses and contiguous BD mobile numbers.
+// The prototype handles common ASCII addresses and common BD mobile numbers.
 // Reject partial hits inside longer identifiers and international email addresses.
 const email = /(?<![\p{L}\p{M}\p{N}._%+@-])[a-z0-9_%+-]+(?:\.[a-z0-9_%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?![\p{L}\p{M}\p{N}_@-]|\.[\p{L}\p{N}])/iu
-const phone = /(?<![\p{L}\p{M}\p{N}_+])(?:\+?[8৮][8৮])?[0০][1১][3-9৩-৯][0-9০-৯]{8}(?![\p{L}\p{M}\p{N}_])/u
+// Accept 5+6, 5+3+3 and 3+4+4 groupings without joining lines or table columns.
+// Avoid consuming the numeric part of hyphenated identifiers such as MQ-01700-000000.
+const phone = /(?<![\p{L}\p{M}\p{N}_+])(?<![\p{L}\p{M}\p{N}_]-)(?:\+?[8৮][8৮][ -]?)?[0০][ -]?[1১][3-9৩-৯](?:[0-9০-৯]{2}[ -]?[0-9০-৯]{3}[ -]?[0-9০-৯]{3}|[ -][0-9০-৯]{4}[ -][0-9০-৯]{4})(?!-?[\p{L}\p{M}\p{N}_])/u
 const candidates = new RegExp('(' + email.source + ')|' + phone.source, 'giu')
 
 function localNumber(value: string): string {
-  return value.replace(/[০-৯]/g, digit => String(digit.charCodeAt(0) - 0x09e6))
+  return value.replace(/[ -]/g, '')
+    .replace(/[০-৯]/g, digit => String(digit.charCodeAt(0) - 0x09e6))
     .replace(/^\+?88/, '')
 }
 

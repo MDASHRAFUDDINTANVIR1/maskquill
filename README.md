@@ -50,7 +50,7 @@ The demo prints the masked ticket and `Matches: 3`. There is no published npm re
 | --- | --- | --- |
 | Draft an AI prompt from a ticket | Contact emails and supported mobile numbers | Customer names and identifying details |
 | Share a log excerpt in a bug report | Repeated email addresses | Tokens, headers, IPs and private URLs |
-| Prepare a bilingual training example | Phone numbers written with either digit set | Spaced numbers, street addresses and order IDs |
+| Prepare a bilingual training example | Phone numbers written with either digit set | Unusual number formats, street addresses and order IDs |
 
 ## API
 
@@ -71,9 +71,9 @@ console.log(result.count) // 2
 | Pattern | Current behavior |
 | --- | --- |
 | Email | Common ASCII addresses, including plus tags. Exact repeats share a label. |
-| Bangladesh mobile | Contiguous 11-digit numbers starting with 013–019, optionally prefixed by 88 or +88. |
+| Bangladesh mobile | 11 digits starting with 013–019, optionally prefixed by 88 or +88. Examples include 01700-000000, 017 0000 0000 and +880 1700 000000. |
 | Digit scripts | Bangla, English and mixed digits normalize to the same mobile number. |
-| Unsupported | Spaced or hyphenated phones, internationalized emails, arbitrary secrets, PDFs and images. |
+| Unsupported | Unusual phone groupings, repeated spaces, phones attached to identifiers with a hyphen, internationalized emails, arbitrary secrets, PDFs and images. |
 
 A number that looks like a phone may be an unrelated ID. A missed match may still be sensitive. [Read the matching rules](ARCHITECTURE.md) or [inspect the test cases](redact.test.ts).
 

@@ -4,13 +4,13 @@
 
 ## Working today
 
+- [x] Mask common spaced and hyphenated mobile formats with tests for order codes.
 - [x] In-memory TypeScript masking and a runnable example
 - [x] Consistent labels for Bangla and ASCII mobile digits
 - [x] Regression tests for matching boundaries and label collisions
 
 ## Next
 
-- [ ] Add fixtures for spaces and hyphens in phone numbers. Include order codes that must remain unchanged.
 - [ ] Return optional match locations for a review screen without returning raw values.
 - [ ] Add automatic tests on pull requests and type checks.
 - [ ] Build a local preview where users can accept or skip each match.
