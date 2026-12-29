@@ -3,6 +3,14 @@ import assert from 'node:assert/strict'
 import { redact } from './redact.ts'
 
 const cases = [
+  ['internal apostrophe', "o'neil@example.com", '[EMAIL_1]', 1],
+  ['quoted address', "'demo@example.com'", "'[EMAIL_1]'", 1],
+  ['apostrophe and tag', "ইমেইল d'arcy.dev+shop@mail.example.org।", 'ইমেইল [EMAIL_1]।', 1],
+  ['domain case', 'a@EXAMPLE.com a@example.COM', '[EMAIL_1] [EMAIL_1]', 2],
+  ['mailbox case', 'A@example.com a@example.com', '[EMAIL_1] [EMAIL_2]', 2],
+  ['distinct tags', 'a+x@example.com a+y@example.com', '[EMAIL_1] [EMAIL_2]', 2],
+  ['reserved email number', "[EMAIL_1] o'neil@EXAMPLE.org o'neil@example.org", '[EMAIL_1] [EMAIL_2] [EMAIL_2]', 2],
+  ['invalid dots', 'a..b@example.com', 'a..b@example.com', 0],
   ['local hyphen', '01700-000000', '[PHONE_1]', 1],
   ['same contact across scripts', '০১৭০০ ০০০০০০ / +880 1700 000000 / 01700000000', '[PHONE_1] / [PHONE_1] / [PHONE_1]', 3],
   ['mixed groups', 'ফোন +৮৮-০১৭০০-000-০০০।', 'ফোন [PHONE_1]।', 1],

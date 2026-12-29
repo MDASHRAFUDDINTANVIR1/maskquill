@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mask complete email addresses with internal apostrophes and reuse labels across domain capitalization changes.
+
 - Recognize common spaced and hyphenated Bangladesh mobile numbers and skip hyphen-linked IDs.
 
 - Added local email and Bangladesh mobile masking with per-call labels.

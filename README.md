@@ -70,7 +70,7 @@ console.log(result.count) // 2
 
 | Pattern | Current behavior |
 | --- | --- |
-| Email | Common ASCII addresses, including plus tags. Exact repeats share a label. |
+| Email | Common ASCII addresses, including plus tags and internal apostrophes. Domain case is ignored when assigning labels. Mailbox case and tags stay distinct. |
 | Bangladesh mobile | 11 digits starting with 013–019, optionally prefixed by 88 or +88. Examples include 01700-000000, 017 0000 0000 and +880 1700 000000. |
 | Digit scripts | Bangla, English and mixed digits normalize to the same mobile number. |
 | Unsupported | Unusual phone groupings, repeated spaces, phones attached to identifiers with a hyphen, internationalized emails, arbitrary secrets, PDFs and images. |
