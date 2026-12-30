@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mask likely payment card numbers with `[CARD]` after checking the digit pattern and Luhn checksum.
+
 - Add English support, configuration and database demos. Keep regional digit detection and use English throughout the guides.
 
 - Mask sensitive database URL query parameters while keeping other connection settings in order.

@@ -3,6 +3,19 @@ import assert from 'node:assert/strict'
 import { redact } from './redact.ts'
 
 const cases = [
+  ['card in receipt', 'Paid (4242 4242 4242 4242).', 'Paid ([CARD]).', 1],
+  ['two card formats', '4242424242424242, 4242-4242-4242-4242', '[CARD], [CARD]', 2],
+  ['four six five grouping', '3782 822463 10005', '[CARD]', 1],
+  ['short card', '4222222222222', '[CARD]', 1],
+  ['long card', '4000 0000 0000 0000 006', '[CARD]', 1],
+  ['failed checksum', '4242 4242 4242 4243', '4242 4242 4242 4243', 0],
+  ['order IDs', 'MQ-4242424242424242 4242424242424242A', 'MQ-4242424242424242 4242424242424242A', 0],
+  ['longer run', '42424242424242420000', '42424242424242420000', 0],
+  ['placeholder digits', '0000000000000000', '0000000000000000', 0],
+  ['separate lines', '4242 4242\n4242 4242', '4242 4242\n4242 4242', 0],
+  ['secret and numeric mailbox first', 'password="4242 4242 4242 4242" 4242424242424242@example.com', 'password="[REDACTED]" [EMAIL_1]', 2],
+  ['card with phone', '01700-000000 / 4242424242424242', '[PHONE_1] / [CARD]', 2],
+  ['existing card marker', '[CARD]', '[CARD]', 0],
   ['whole secret takes precedence', 'password="mysql://db?a=1"', 'password="[REDACTED]"', 1],
   ['preserve options', 'postgres://db/a?password=demo&sslmode=require', 'postgres://db/a?password=[REDACTED]&sslmode=require', 1],
   ['both credential locations', 'mysql://u:p@db/a?user=demo&pwd=sample&port=3306', 'mysql://[REDACTED]@db/a?user=[REDACTED]&pwd=[REDACTED]&port=3306', 3],

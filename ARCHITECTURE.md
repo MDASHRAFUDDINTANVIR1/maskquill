@@ -6,7 +6,8 @@
 2. Split supported database URLs at the first question mark and their queries at literal ampersands. Decode names only. Replace each recognized nonempty value once. Apply the regular matcher to the base URL, other parameters and surrounding text in order, sharing the same contact labels. A supported database URL consumes its scheme and userinfo through the @ delimiter. Replace the entire userinfo with one marker without decoding it. Continue scanning the remaining text. Bearer and Basic authorization credentials and labelled password, access token and API key values take priority over contact matches inside them. Use a fixed marker to avoid revealing which values repeat. An email match consumes the entire address, so a numeric mailbox stays inside one label.
 3. Strip matched spaces and hyphens, convert Bangla phone digits to ASCII and remove the country prefix for comparison. For email, lowercase only the domain for comparison. For example, a@EXAMPLE.com and a@example.com share a label, while A@example.com gets a different one.
 4. Reuse an existing label or allocate the next free number for that category.
-5. Return the rewritten text and match count. The maps stay inside the function call.
+5. Scan the remaining text for card numbers. Remove separators for the checksum only. Starting with the second digit from the right, double alternate digits and subtract nine from results above nine. Accept totals divisible by ten, excluding runs of one repeated digit. Replace each match with `[CARD]`. A number inside an already masked email or password contributes no extra match.
+6. Return the rewritten text and match count. The maps stay inside the function call.
 
 ## Design limits
 

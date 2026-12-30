@@ -16,6 +16,22 @@ const database = /(?<![\w+.-])((?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss
 // Keep raw delimiters and encoding intact. Decode only names for comparison.
 const dbQuery = /(?<![\w+.-])(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?):\/\/[^\s?#"'<>]*\?[^\s#"'<>]*/iu
 const sensitiveName = /^(?:user(?:name)?|password|pwd|pass|token|(?:access|refresh)[_-]?token|api[_-]?key|(?:client[_-]?)?secret|sslpassword)$/i
+// Accept compact numbers, groups of four with a short final group, and 4-6-5.
+// Keep the match bounded and avoid taking a slice of a longer identifier.
+const card = /(?<![\p{L}\p{M}\p{N}_+])(?<![\p{L}\p{M}\p{N}_]-)(?:\d{13,19}|\d{4}(?:[ -]\d{4}){2}[ -](?:\d{4}[ -]\d{1,3}|\d{1,4})|\d{4}[ -]\d{6}[ -]\d{5})(?!-?[\p{L}\p{M}\p{N}_])/gu
+
+function passesLuhn(digits: string): boolean {
+  let sum = 0
+  let double = false
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let digit = Number(digits[i])
+    if (double) digit *= 2
+    sum += digit > 9 ? digit - 9 : digit
+    double = !double
+  }
+  return sum % 10 === 0
+}
+
 
 function isSensitiveName(name: string): boolean {
   try {
@@ -103,11 +119,18 @@ export function redact(input: string): { text: string; count: number } {
   }
 
   // Process each query parameter separately so a password cannot swallow later options.
-  const text = input.replace(withQueries, (value: string, url: string | undefined, ...groups: (string | undefined)[]) => {
+  const maskedInput = input.replace(withQueries, (value: string, url: string | undefined, ...groups: (string | undefined)[]) => {
     if (!url) return replaceMatch(value, ...groups)
     const start = url.indexOf('?') + 1
     const base = url.slice(0, start).replace(candidates, replaceMatch)
     return base + url.slice(start).split('&').map(maskParameter).join('&')
+  })
+  // A secret or contact already masked above counts only once.
+  const text = maskedInput.replace(card, value => {
+    const digits = value.replace(/[ -]/g, '')
+    if (/^(.)\1+$/.test(digits) || !passesLuhn(digits)) return value
+    count++
+    return '[CARD]'
   })
   return { text, count }
 }

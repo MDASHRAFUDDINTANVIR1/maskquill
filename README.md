@@ -79,6 +79,7 @@ console.log(result.count) // 2
 
 | Pattern | Current behavior |
 | --- | --- |
+| Payment cards | Replace likely card numbers with `[CARD]` when they pass the Luhn checksum. |
 | Database URLs | Mask the username and password together in postgres, postgresql, mysql, mongodb, mongodb+srv, redis and rediss URLs. |
 | Access tokens | Labelled values such as `access_token=demo`, `APP_ACCESS_TOKEN=demo` and `"accessToken":"demo"`. |
 | Authorization headers | `Authorization: Bearer demo` becomes `Authorization: Bearer [REDACTED]`. Basic and Proxy-Authorization are also supported. Review other schemes, standalone tokens and multiline values manually. |
@@ -89,6 +90,14 @@ console.log(result.count) // 2
 | Unsupported | Unusual phone groupings, repeated spaces, phones attached to identifiers with a hyphen, internationalized emails, arbitrary secrets, PDFs and images. |
 
 A number that looks like a phone may be an unrelated ID. A missed match may still be sensitive. [Read the matching rules](ARCHITECTURE.md) or [inspect the test cases](redact.test.ts).
+
+### Payment cards
+
+`Paid with 4242 4242 4242 4242` becomes `Paid with [CARD]`.
+
+MaskQuill checks 13–19 ASCII digits written together, in groups of four with a possibly shorter final group, or in a 4–6–5 pattern. Groups can use single spaces or hyphens. Repeated single digits are ignored.
+
+The checksum cannot confirm that a card exists. Some order numbers can pass it too. Review adjacent numbers, unusual spacing, typos, expiry dates and security codes manually.
 
 ### Database URLs
 
