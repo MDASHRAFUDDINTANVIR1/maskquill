@@ -1,3 +1,12 @@
+import { isIP } from 'node:net'
+
+// Find bounded candidates only. Let Node validate octets and IPv6 compression.
+const ipv4 = String.raw`(?:\d{1,3}\.){3}\d{1,3}`
+const ipv6 = String.raw`[a-fA-F0-9]{0,4}:[a-fA-F0-9:]{0,38}:(?:${ipv4}|[a-fA-F0-9]{0,4})`
+const ipAddress = new RegExp(
+  String.raw`\[(${ipv6})\]|(?<![\p{L}\p{M}\p{N}_.])(?<!::)(${ipv6}|${ipv4})(?![\p{L}\p{M}\p{N}_]|\.[\p{L}\p{N}_])`, 'gu'
+)
+
 // The prototype handles common ASCII addresses and common BD mobile numbers.
 // Reject partial hits inside longer identifiers and international email addresses.
 const email = /(?<![\p{L}\p{M}\p{N}._%+@-])[a-z0-9_%+-]+(?:[.'][a-z0-9_%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?![\p{L}\p{M}\p{N}_@-]|\.[\p{L}\p{N}])/iu
@@ -126,11 +135,16 @@ export function redact(input: string): { text: string; count: number } {
     return base + url.slice(start).split('&').map(maskParameter).join('&')
   })
   // A secret or contact already masked above counts only once.
-  const text = maskedInput.replace(card, value => {
+  const withoutCards = maskedInput.replace(card, value => {
     const digits = value.replace(/[ -]/g, '')
     if (/^(.)\1+$/.test(digits) || !passesLuhn(digits)) return value
     count++
     return '[CARD]'
+  })
+  const text = withoutCards.replace(ipAddress, (value, bracketed, bare) => {
+    if (!isIP(bracketed ?? bare)) return value
+    count++
+    return '[IP]'
   })
   return { text, count }
 }

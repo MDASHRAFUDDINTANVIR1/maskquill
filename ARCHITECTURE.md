@@ -7,7 +7,8 @@
 3. Strip matched spaces and hyphens, convert Bangla phone digits to ASCII and remove the country prefix for comparison. For email, lowercase only the domain for comparison. For example, a@EXAMPLE.com and a@example.com share a label, while A@example.com gets a different one.
 4. Reuse an existing label or allocate the next free number for that category.
 5. Scan the remaining text for card numbers. Remove separators for the checksum only. Starting with the second digit from the right, double alternate digits and subtract nine from results above nine. Accept totals divisible by ten, excluding runs of one repeated digit. Replace each match with `[CARD]`. A number inside an already masked email or password contributes no extra match.
-6. Return the rewritten text and match count. The maps stay inside the function call.
+6. Find IPv4 and IPv6 candidates in the remaining text. Use `isIP` from `node:net` to check the syntax locally. Replace bracketed IPv6 hosts as a unit to avoid double brackets. A database URL can contribute separate matches for credentials and the host.
+7. Return the rewritten text and match count. The maps stay inside the function call.
 
 ## Design limits
 

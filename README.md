@@ -79,6 +79,7 @@ console.log(result.count) // 2
 
 | Pattern | Current behavior |
 | --- | --- |
+| IP addresses | Replace IPv4 and IPv6 addresses with `[IP]`. Keep ports, paths and subnet lengths visible. |
 | Payment cards | Replace likely card numbers with `[CARD]` when they pass the Luhn checksum. |
 | Database URLs | Mask the username and password together in postgres, postgresql, mysql, mongodb, mongodb+srv, redis and rediss URLs. |
 | Access tokens | Labelled values such as `access_token=demo`, `APP_ACCESS_TOKEN=demo` and `"accessToken":"demo"`. |
@@ -90,6 +91,17 @@ console.log(result.count) // 2
 | Unsupported | Unusual phone groupings, repeated spaces, phones attached to identifiers with a hyphen, internationalized emails, arbitrary secrets, PDFs and images. |
 
 A number that looks like a phone may be an unrelated ID. A missed match may still be sensitive. [Read the matching rules](ARCHITECTURE.md) or [inspect the test cases](redact.test.ts).
+
+### IP addresses
+
+When sharing a connection error, keep the port and path so someone can reproduce the request.
+
+~~~text
+Before   Timeout at https://[2001:db8::1]:8443/status from 192.0.2.8
+After    Timeout at https://[IP]:8443/status from [IP]
+~~~
+
+Each address counts once. Review the result before sharing. A bare version number such as `1.2.3.4` can look like IPv4. Hostnames and interface names are outside this rule.
 
 ### Payment cards
 
