@@ -2,7 +2,30 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { redact } from './redact.ts'
 
+const testHeader = Buffer.from(JSON.stringify({ alg: 'demo', typ: 'JWT' })).toString('base64url')
+const token = testHeader + '.e30.demo_-AA'
+
+const oversized = Buffer.from(JSON.stringify({ alg: 'demo', id: 'x'.repeat(4096) })).toString('base64url') + '.e30.demo'
+
 const cases = [
+  ['oversized header', oversized, oversized, 0],
+  ['masked token marker', '[JWT]', '[JWT]', 0],
+  ['standalone token', token, '[JWT]', 1],
+  ['quoted token', '{"session":"' + token + '"}', '{"session":"[JWT]"}', 1],
+  ['sentence punctuation', 'See ' + token + '.', 'See [JWT].', 1],
+  ['repeated tokens', token + ', ' + token, '[JWT], [JWT]', 2],
+  ['URL parameter', '/auth?t=' + token + '&page=2', '/auth?t=[JWT]&page=2', 1],
+  ['authorization takes priority', 'Authorization: Bearer ' + token, 'Authorization: Bearer [REDACTED]', 1],
+  ['label takes priority', 'access_token=' + token, 'access_token=[REDACTED]', 1],
+  ['database takes priority', 'redis://host?token=' + token, 'redis://host?token=[REDACTED]', 1],
+  ['token with IP', token + ' 192.0.2.5', '[JWT] [IP]', 2],
+  ['header without type', 'eyJhbGciOiJkZW1vIn0.e30.demo', '[JWT]', 1],
+  ['empty signature', 'eyJhbGciOiJub25lIn0.e30.', '[JWT]', 1],
+  ['missing algorithm', 'e30.e30.demo', 'e30.e30.demo', 0],
+  ['invalid header', 'eyJinvalid.e30.demo', 'eyJinvalid.e30.demo', 0],
+  ['ordinary dotted text', 'example.test.org 1.2.3', 'example.test.org 1.2.3', 0],
+  ['extra segment', token + '.extra', token + '.extra', 0],
+  ['broken line', testHeader + '.e30.\ndemo', '[JWT]\ndemo', 1],
   ['MAC in a router log', 'client=02:ab:cd:01:23:45 ip=192.0.2.8', 'client=[MAC] ip=[IP]', 2],
   ['uppercase MAC', '02-AB-CD-01-23-45', '[MAC]', 1],
   ['dotted MAC', 'Seen (02aB.cD01.2345).', 'Seen ([MAC]).', 1],

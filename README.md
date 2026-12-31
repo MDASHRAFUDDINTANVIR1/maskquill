@@ -79,6 +79,7 @@ console.log(result.count) // 2
 
 | Pattern | Current behavior |
 | --- | --- |
+| JSON Web Tokens | Replace likely standalone three-part tokens with `[JWT]`. |
 | MAC addresses | Replace six hexadecimal pairs separated by colons or hyphens, or three dotted groups of four, with `[MAC]`. |
 | IP addresses | Replace IPv4 and IPv6 addresses with `[IP]`. Keep ports, paths and subnet lengths visible. |
 | Payment cards | Replace likely card numbers with `[CARD]` when they pass the Luhn checksum. |
@@ -92,6 +93,17 @@ console.log(result.count) // 2
 | Unsupported | Unusual phone groupings, repeated spaces, phones attached to identifiers with a hyphen, internationalized emails, arbitrary secrets, PDFs and images. |
 
 A number that looks like a phone may be an unrelated ID. A missed match may still be sensitive. [Read the matching rules](ARCHITECTURE.md) or [inspect the test cases](redact.test.ts).
+
+### JSON Web Tokens
+
+A token can appear in a support ticket without an Authorization header. This example uses a synthetic token.
+
+~~~text
+Before   session=eyJhbGciOiJkZW1vIn0.e30.demo
+After    session=[JWT]
+~~~
+
+MaskQuill reads only the encoded header to look for an algorithm name. It never verifies the signature. Existing credential rules still use `[REDACTED]`. Review line-wrapped tokens, five-part tokens and encoded headers longer than 4,096 characters manually.
 
 ### MAC addresses
 

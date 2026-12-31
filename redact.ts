@@ -1,5 +1,17 @@
 import { isIP } from 'node:net'
 
+// Bound header decoding and keep sentence punctuation outside the token.
+const jwt = /(?<![\w.-])([A-Za-z0-9_-]{1,4096})\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*(?![\w-]|\.[\w-])/g
+
+function hasJwtHeader(encoded: string): boolean {
+  try {
+    const header = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'))
+    return typeof header?.alg === 'string' && header.alg.trim().length > 0
+  } catch {
+    return false
+  }
+}
+
 // Require one consistent separator. Skip compact IDs and slices of longer runs.
 const macAddress = /(?<![\p{L}\p{M}\p{N}_.-])(?<!\b[a-f0-9]{2}:)(?:[a-f0-9]{2}([:-])(?:[a-f0-9]{2}\1){4}[a-f0-9]{2}|(?:[a-f0-9]{4}\.){2}[a-f0-9]{4})(?![\p{L}\p{M}\p{N}_:-]|\.[\p{L}\p{N}_])/giu
 
@@ -139,7 +151,12 @@ export function redact(input: string): { text: string; count: number } {
     return base + url.slice(start).split('&').map(maskParameter).join('&')
   })
   // A secret or contact already masked above counts only once.
-  const withoutCards = maskedInput.replace(card, value => {
+  const withoutTokens = maskedInput.replace(jwt, (value, header: string) => {
+    if (!hasJwtHeader(header)) return value
+    count++
+    return '[JWT]'
+  })
+  const withoutCards = withoutTokens.replace(card, value => {
     const digits = value.replace(/[ -]/g, '')
     if (/^(.)\1+$/.test(digits) || !passesLuhn(digits)) return value
     count++
