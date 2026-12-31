@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mask colon-separated, hyphenated and dotted MAC addresses in network logs.
+
 - Mask IPv4 and IPv6 addresses in text and URLs while preserving ports and paths.
 
 - Mask likely payment card numbers with `[CARD]` after checking the digit pattern and Luhn checksum.

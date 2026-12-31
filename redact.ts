@@ -1,5 +1,9 @@
 import { isIP } from 'node:net'
 
+// Require one consistent separator. Skip compact IDs and slices of longer runs.
+const macAddress = /(?<![\p{L}\p{M}\p{N}_.-])(?<!\b[a-f0-9]{2}:)(?:[a-f0-9]{2}([:-])(?:[a-f0-9]{2}\1){4}[a-f0-9]{2}|(?:[a-f0-9]{4}\.){2}[a-f0-9]{4})(?![\p{L}\p{M}\p{N}_:-]|\.[\p{L}\p{N}_])/giu
+
+
 // Find bounded candidates only. Let Node validate octets and IPv6 compression.
 const ipv4 = String.raw`(?:\d{1,3}\.){3}\d{1,3}`
 const ipv6 = String.raw`[a-fA-F0-9]{0,4}:[a-fA-F0-9:]{0,38}:(?:${ipv4}|[a-fA-F0-9]{0,4})`
@@ -141,10 +145,14 @@ export function redact(input: string): { text: string; count: number } {
     count++
     return '[CARD]'
   })
-  const text = withoutCards.replace(ipAddress, (value, bracketed, bare) => {
+  const withoutIPs = withoutCards.replace(ipAddress, (value, bracketed, bare) => {
     if (!isIP(bracketed ?? bare)) return value
     count++
     return '[IP]'
+  })
+  const text = withoutIPs.replace(macAddress, () => {
+    count++
+    return '[MAC]'
   })
   return { text, count }
 }

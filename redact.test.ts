@@ -3,6 +3,23 @@ import assert from 'node:assert/strict'
 import { redact } from './redact.ts'
 
 const cases = [
+  ['MAC in a router log', 'client=02:ab:cd:01:23:45 ip=192.0.2.8', 'client=[MAC] ip=[IP]', 2],
+  ['uppercase MAC', '02-AB-CD-01-23-45', '[MAC]', 1],
+  ['dotted MAC', 'Seen (02aB.cD01.2345).', 'Seen ([MAC]).', 1],
+  ['repeated MAC', '02:ab:cd:01:23:45, 02:ab:cd:01:23:45.', '[MAC], [MAC].', 2],
+  ['no space after label', 'MAC:02:ab:cd:01:23:45', 'MAC:[MAC]', 1],
+  ['numeric MAC', '02-00-00-00-00-01', '[MAC]', 1],
+  ['MAC in secret', 'password="02:ab:cd:01:23:45"', 'password="[REDACTED]"', 1],
+  ['MAC in mailbox', '02ab.cd01.2345@example.com', '[EMAIL_1]', 1],
+  ['IPv6 before MAC', '2001:db8:02:ab:cd:01:23:45', '[IP]', 1],
+  ['compact identifier', '02abcd012345', '02abcd012345', 0],
+  ['mixed separators', '02:ab-cd:01:23:45', '02:ab-cd:01:23:45', 0],
+  ['invalid hex', '02:ab:cg:01:23:45', '02:ab:cg:01:23:45', 0],
+  ['seven groups', '02:ab:cd:01:23:45:67', '02:ab:cd:01:23:45:67', 0],
+  ['long hyphenated ID', '02-ab-cd-01-23-45-67-89', '02-ab-cd-01-23-45-67-89', 0],
+  ['dotted hostname', '02ab.cd01.2345.example', '02ab.cd01.2345.example', 0],
+  ['embedded MAC', 'id_02:ab:cd:01:23:45', 'id_02:ab:cd:01:23:45', 0],
+  ['existing MAC marker', '[MAC]', '[MAC]', 0],
   ['labelled IP', 'IP:192.0.2.8', 'IP:[IP]', 1],
   ['IPv6 subnet', '2001:db8::/32', '[IP]/32', 1],
   ['IPv4 endpoint', 'client=192.0.2.8:443', 'client=[IP]:443', 1],

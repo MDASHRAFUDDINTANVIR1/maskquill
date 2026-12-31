@@ -79,6 +79,7 @@ console.log(result.count) // 2
 
 | Pattern | Current behavior |
 | --- | --- |
+| MAC addresses | Replace six hexadecimal pairs separated by colons or hyphens, or three dotted groups of four, with `[MAC]`. |
 | IP addresses | Replace IPv4 and IPv6 addresses with `[IP]`. Keep ports, paths and subnet lengths visible. |
 | Payment cards | Replace likely card numbers with `[CARD]` when they pass the Luhn checksum. |
 | Database URLs | Mask the username and password together in postgres, postgresql, mysql, mongodb, mongodb+srv, redis and rediss URLs. |
@@ -91,6 +92,17 @@ console.log(result.count) // 2
 | Unsupported | Unusual phone groupings, repeated spaces, phones attached to identifiers with a hyphen, internationalized emails, arbitrary secrets, PDFs and images. |
 
 A number that looks like a phone may be an unrelated ID. A missed match may still be sensitive. [Read the matching rules](ARCHITECTURE.md) or [inspect the test cases](redact.test.ts).
+
+### MAC addresses
+
+When sharing a router log, hide the device address and keep the event visible.
+
+~~~text
+Before   client=02:ab:cd:01:23:45 ip=192.0.2.8 event=connected
+After    client=[MAC] ip=[IP] event=connected
+~~~
+
+MaskQuill also recognizes `02-AB-CD-01-23-45` and `02ab.cd01.2345`. Check compact values such as `02abcd012345` manually. They can also be ordinary identifiers.
 
 ### IP addresses
 
