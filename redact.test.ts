@@ -8,6 +8,22 @@ const token = testHeader + '.e30.demo_-AA'
 const oversized = Buffer.from(JSON.stringify({ alg: 'demo', id: 'x'.repeat(4096) })).toString('base64url') + '.e30.demo'
 
 const cases = [
+  ['web token', 'https://example.org/?token=demo&page=2', 'https://example.org/?token=[REDACTED]&page=2', 1],
+  ['web password preserves options', 'http://app.test/?password=demo&lang=en#view', 'http://app.test/?password=[REDACTED]&lang=en#view', 1],
+  ['encoded web name and value', 'HTTPS://app.test/?%61pi_key=a%26b%3Dc&q=a+b', 'HTTPS://app.test/?%61pi_key=[REDACTED]&q=a+b', 1],
+  ['repeated web keys', 'https://app.test/?token=a&Token=b&token=', 'https://app.test/?token=[REDACTED]&Token=[REDACTED]&token=', 2],
+  ['web session and signature', 'https://app.test/?sessionId=x&sig=a==&n=1', 'https://app.test/?sessionId=[REDACTED]&sig=[REDACTED]&n=1', 2],
+  ['signed link', 'https://app.test/a?X-Amz-Signature=demo&X-Amz-Expires=60', 'https://app.test/a?X-Amz-Signature=[REDACTED]&X-Amz-Expires=60', 1],
+  ['callback', 'https://app.test/cb?code=x&client_secret=y&state=z', 'https://app.test/cb?code=[REDACTED]&client_secret=[REDACTED]&state=z', 2],
+  ['web refresh and ID tokens', 'https://app.test/?refresh-token=x&id_token=y', 'https://app.test/?refresh-token=[REDACTED]&id_token=[REDACTED]', 2],
+  ['malformed web key', 'https://app.test/?bad%=ok&token=x', 'https://app.test/?bad%=ok&token=[REDACTED]', 1],
+  ['web flags and marker', 'https://app.test/?token&sig=&token=[REDACTED]', 'https://app.test/?token&sig=&token=[REDACTED]', 0],
+  ['ordinary web keys', 'https://app.test/?user=demo&token_count=3&zipcode=4', 'https://app.test/?user=demo&token_count=3&zipcode=4', 0],
+  ['database scope', 'redis://db?code=demo&user=test', 'redis://db?code=demo&user=[REDACTED]', 1],
+  ['contact alias in query', 'https://app.test/?token=a@example.org&to=a@example.org a@example.org', 'https://app.test/?token=[REDACTED]&to=[EMAIL_1] [EMAIL_1]', 3],
+  ['quoted web URL', 'url="https://app.test/?session=demo"', 'url="https://app.test/?session=[REDACTED]"', 1],
+  ['whole web secret', 'password="https://app.test/?token=x"', 'password="[REDACTED]"', 1],
+  ['two web links', 'https://a.test/?token=x http://b.test/?sig=y', 'https://a.test/?token=[REDACTED] http://b.test/?sig=[REDACTED]', 2],
   ['oversized header', oversized, oversized, 0],
   ['masked token marker', '[JWT]', '[JWT]', 0],
   ['standalone token', token, '[JWT]', 1],

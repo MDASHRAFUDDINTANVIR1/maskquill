@@ -39,8 +39,11 @@ const auth = /(?<![\p{L}\p{M}\p{N}_])((?:proxy-)?authorization["']?[ \t]*[:=][ \
 // Stop at the authority boundary and keep encoded characters opaque.
 const database = /(?<![\w+.-])((?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?):\/\/)([^\s/?#@"<>]+)@(?=[^\s/?#@"'<>])/iu
 // Keep raw delimiters and encoding intact. Decode only names for comparison.
-const dbQuery = /(?<![\w+.-])(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?):\/\/[^\s?#"'<>]*\?[^\s#"'<>]*/iu
-const sensitiveName = /^(?:user(?:name)?|password|pwd|pass|token|(?:access|refresh)[_-]?token|api[_-]?key|(?:client[_-]?)?secret|sslpassword)$/i
+const urlQuery = /(?<![\w+.-])(?:https?|postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?):\/\/[^\s?#"'<>]*\?[^\s#"'<>]*/iu
+const commonSecret = /^(?:password|pwd|pass|token|(?:access|refresh)[_-]?token|api[_-]?key|(?:client[_-]?)?secret)$/i
+const databaseSecret = /^(?:user(?:name)?|sslpassword)$/i
+const webSecret = /^(?:code|id[_-]?token|session(?:[_-]?id)?|sig(?:nature)?|x-(?:amz|goog)-signature)$/i
+
 // Accept compact numbers, groups of four with a short final group, and 4-6-5.
 // Keep the match bounded and avoid taking a slice of a longer identifier.
 const card = /(?<![\p{L}\p{M}\p{N}_+])(?<![\p{L}\p{M}\p{N}_]-)(?:\d{13,19}|\d{4}(?:[ -]\d{4}){2}[ -](?:\d{4}[ -]\d{1,3}|\d{1,4})|\d{4}[ -]\d{6}[ -]\d{5})(?!-?[\p{L}\p{M}\p{N}_])/gu
@@ -58,9 +61,10 @@ function passesLuhn(digits: string): boolean {
 }
 
 
-function isSensitiveName(name: string): boolean {
+function isSensitiveName(name: string, specific: RegExp): boolean {
   try {
-    return sensitiveName.test(decodeURIComponent(name))
+    const decoded = decodeURIComponent(name)
+    return commonSecret.test(decoded) || specific.test(decoded)
   } catch {
     return false
   }
@@ -74,7 +78,7 @@ const candidates = new RegExp([
   database.source,
 ].join('|'), 'giu')
 
-const withQueries = new RegExp('(' + dbQuery.source + ')|' + candidates.source, 'giu')
+const withQueries = new RegExp('(' + urlQuery.source + ')|' + candidates.source, 'giu')
 
 function maskLiteral(raw: string): string {
   const quote = raw.startsWith('"') || raw.startsWith("'") ? raw[0] : ''
@@ -132,9 +136,9 @@ export function redact(input: string): { text: string; count: number } {
     return alias
   }
 
-  function maskParameter(part: string): string {
+  function maskParameter(part: string, specific: RegExp): string {
     const equal = part.indexOf('=')
-    if (equal < 1 || !isSensitiveName(part.slice(0, equal))) {
+    if (equal < 1 || !isSensitiveName(part.slice(0, equal), specific)) {
       return part.replace(candidates, replaceMatch)
     }
     const raw = part.slice(equal + 1)
@@ -148,7 +152,8 @@ export function redact(input: string): { text: string; count: number } {
     if (!url) return replaceMatch(value, ...groups)
     const start = url.indexOf('?') + 1
     const base = url.slice(0, start).replace(candidates, replaceMatch)
-    return base + url.slice(start).split('&').map(maskParameter).join('&')
+    const specific = /^https?:/i.test(url) ? webSecret : databaseSecret
+    return base + url.slice(start).split('&').map(part => maskParameter(part, specific)).join('&')
   })
   // A secret or contact already masked above counts only once.
   const withoutTokens = maskedInput.replace(jwt, (value, header: string) => {

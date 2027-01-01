@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mask sensitive HTTP and HTTPS query values while preserving parameter order and unrelated settings.
+
 - Mask likely standalone three-part JSON Web Tokens in logs and support messages.
 
 - Mask colon-separated, hyphenated and dotted MAC addresses in network logs.

@@ -79,6 +79,7 @@ console.log(result.count) // 2
 
 | Pattern | Current behavior |
 | --- | --- |
+| Web links | Mask recognized sensitive query values in HTTP and HTTPS URLs. |
 | JSON Web Tokens | Replace likely standalone three-part tokens with `[JWT]`. |
 | MAC addresses | Replace six hexadecimal pairs separated by colons or hyphens, or three dotted groups of four, with `[MAC]`. |
 | IP addresses | Replace IPv4 and IPv6 addresses with `[IP]`. Keep ports, paths and subnet lengths visible. |
@@ -93,6 +94,19 @@ console.log(result.count) // 2
 | Unsupported | Unusual phone groupings, repeated spaces, phones attached to identifiers with a hyphen, internationalized emails, arbitrary secrets, PDFs and images. |
 
 A number that looks like a phone may be an unrelated ID. A missed match may still be sensitive. [Read the matching rules](ARCHITECTURE.md) or [inspect the test cases](redact.test.ts).
+
+### Web links
+
+Keep the page number and section when sharing a troubleshooting link.
+
+~~~text
+Before   https://example.org/report?token=demo&page=2#summary
+After    https://example.org/report?token=[REDACTED]&page=2#summary
+~~~
+
+Recognized names include `token`, `access_token`, `refresh_token`, `id_token`, `api_key`, `password`, `pass`, `pwd`, `secret`, `client_secret`, `session`, `session_id`, `code`, `sig`, `signature`, `X-Amz-Signature` and `X-Goog-Signature`. Names can be percent-encoded or mixed case. Each nonempty occurrence counts separately.
+
+The rule masks every `code` value, including ordinary discount codes. Check relative links, embedded URLs, fragments, paths and custom parameter names manually.
 
 ### JSON Web Tokens
 
