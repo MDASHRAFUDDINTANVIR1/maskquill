@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mask private key blocks in pasted text, including incomplete blocks and keys with escaped line breaks.
+
 - Mask values in Cookie and Set-Cookie header lines while keeping cookie names and response settings visible.
 
 - Mask sensitive HTTP and HTTPS query values while preserving parameter order and unrelated settings.

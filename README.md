@@ -79,6 +79,7 @@ console.log(result.count) // 2
 
 | Pattern | Current behavior |
 | --- | --- |
+| Private keys | Replace recognized private key blocks with `[REDACTED]`. |
 | HTTP cookies | Hide values in standalone `Cookie` and `Set-Cookie` header lines. |
 | Web links | Mask recognized sensitive query values in HTTP and HTTPS URLs. |
 | JSON Web Tokens | Replace likely standalone three-part tokens with `[JWT]`. |
@@ -95,6 +96,26 @@ console.log(result.count) // 2
 | Unsupported | Unusual phone groupings, repeated spaces, phones attached to identifiers with a hyphen, internationalized emails, arbitrary secrets, PDFs and images. |
 
 A number that looks like a phone may be an unrelated ID. A missed match may still be sensitive. [Read the matching rules](ARCHITECTURE.md) or [inspect the test cases](redact.test.ts).
+
+### Private keys
+
+MaskQuill looks for matching uppercase `BEGIN` and `END` markers. It replaces the whole block, including both markers, without decoding the key.
+
+~~~text
+Before
+-----BEGIN PRIVATE KEY-----
+synthetic fixture
+-----END PRIVATE KEY-----
+Service started
+
+After
+[REDACTED]
+Service started
+~~~
+
+Supported labels include `PRIVATE KEY`, `ENCRYPTED PRIVATE KEY`, RSA, EC, DSA and OpenSSH private keys, and `PGP PRIVATE KEY BLOCK`.
+
+**If the matching end marker is missing, MaskQuill hides the rest of the input.** Check the output for missing context. Key material without a recognized opening marker needs manual review. Public keys and certificates are outside this rule.
 
 ### HTTP cookies
 

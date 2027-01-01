@@ -106,6 +106,23 @@ export function redact(input: string): { text: string; count: number } {
   const next = { EMAIL: 1, PHONE: 1 }
   let count = 0
 
+  // Find each matching end marker without decoding the key body.
+  const beginKey = /-----BEGIN ((?:(?:RSA|EC|DSA|OPENSSH|ENCRYPTED) )?PRIVATE KEY|PGP PRIVATE KEY BLOCK)-----/g
+  const parts: string[] = []
+  let cursor = 0
+  let opening: RegExpExecArray | null
+  while ((opening = beginKey.exec(input)) !== null) {
+    const closing = '-----END ' + opening[1] + '-----'
+    const end = input.indexOf(closing, beginKey.lastIndex)
+    parts.push(input.slice(cursor, opening.index), '[REDACTED]')
+    count++
+    // A truncated paste can still contain sensitive material.
+    cursor = end < 0 ? input.length : end + closing.length
+    beginKey.lastIndex = cursor
+  }
+  parts.push(input.slice(cursor))
+  const withoutKeys = parts.join('')
+
   // Request headers carry multiple cookies. A response sets one cookie per line.
   function maskCookie(pair: string): string {
     const equal = pair.indexOf('=')
@@ -119,7 +136,7 @@ export function redact(input: string): { text: string; count: number } {
     return pair.slice(0, equal + 1) + value.replace(raw, masked)
   }
 
-  const withoutCookies = input.replace(
+  const withoutCookies = withoutKeys.replace(
     /^([ \t]*(set-)?cookie[ \t]*:)([^\r\n]*)/gim,
     (_, prefix: string, response: string | undefined, body: string) => {
       if (!response) return prefix + body.split(';').map(maskCookie).join(';')

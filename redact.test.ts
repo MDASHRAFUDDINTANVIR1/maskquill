@@ -211,3 +211,63 @@ test('Unicode text around a labelled value stays intact', () => {
     count: 1
   })
 })
+
+// Deliberately use plain text fixtures instead of key material.
+function keyBlock(label: string, body = 'synthetic fixture'): string {
+  return '-----BEGIN ' + label + '-----\n' + body + '\n-----END ' + label + '-----'
+}
+
+for (const label of ['PRIVATE KEY', 'ENCRYPTED PRIVATE KEY', 'RSA PRIVATE KEY',
+  'EC PRIVATE KEY', 'DSA PRIVATE KEY', 'OPENSSH PRIVATE KEY', 'PGP PRIVATE KEY BLOCK']) {
+  test('mask ' + label, () => {
+    assert.deepEqual(redact('before\n' + keyBlock(label) + '\nafter'), {
+      text: 'before\n[REDACTED]\nafter', count: 1
+    })
+  })
+}
+
+test('leave public material and ordinary prose intact', () => {
+  const text = [keyBlock('PUBLIC KEY'), keyBlock('CERTIFICATE'), 'Rotate the private key.'].join('\n')
+  assert.deepEqual(redact(text), { text, count: 0 })
+})
+
+test('separate blocks preserve intervening text and CRLF', () => {
+  const block = keyBlock('PRIVATE KEY').replaceAll('\n', '\r\n')
+  assert.deepEqual(redact(block + '\r\nkeep\r\n' + block), {
+    text: '[REDACTED]\r\nkeep\r\n[REDACTED]', count: 2
+  })
+})
+
+test('mask a block before scanning its contents for contacts', () => {
+  const block = keyBlock('PGP PRIVATE KEY BLOCK', 'Comment: a@example.org\nfixture')
+  assert.deepEqual(redact(block + '\nb@example.org'), { text: '[REDACTED]\n[EMAIL_1]', count: 2 })
+})
+
+test('escaped newlines in a quoted configuration value', () => {
+  const input = JSON.stringify({ key: keyBlock('PRIVATE KEY') })
+  const result = redact(input)
+  assert.deepEqual(result, { text: '{"key":"[REDACTED]"}', count: 1 })
+  assert.deepEqual(redact(result.text), { text: result.text, count: 0 })
+})
+
+test('a labelled secret counts only once', () => {
+  assert.deepEqual(redact('password="' + keyBlock('PRIVATE KEY') + '"'), {
+    text: 'password="[REDACTED]"', count: 1
+  })
+})
+
+test('a missing end marker hides the remainder', () => {
+  assert.deepEqual(redact('log\n-----BEGIN RSA PRIVATE KEY-----\nfixture'), {
+    text: 'log\n[REDACTED]', count: 1
+  })
+})
+
+test('a different end label cannot expose the rest of the key', () => {
+  const text = '-----BEGIN EC PRIVATE KEY-----\n-----END RSA PRIVATE KEY-----\nfixture'
+  assert.deepEqual(redact(text), { text: '[REDACTED]', count: 1 })
+})
+
+test('a lone end marker does not hide later text', () => {
+  const text = '-----END PRIVATE KEY-----\nkeep'
+  assert.deepEqual(redact(text), { text, count: 0 })
+})
