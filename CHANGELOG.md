@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mask values in Cookie and Set-Cookie header lines while keeping cookie names and response settings visible.
+
 - Mask sensitive HTTP and HTTPS query values while preserving parameter order and unrelated settings.
 
 - Mask likely standalone three-part JSON Web Tokens in logs and support messages.

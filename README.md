@@ -79,6 +79,7 @@ console.log(result.count) // 2
 
 | Pattern | Current behavior |
 | --- | --- |
+| HTTP cookies | Hide values in standalone `Cookie` and `Set-Cookie` header lines. |
 | Web links | Mask recognized sensitive query values in HTTP and HTTPS URLs. |
 | JSON Web Tokens | Replace likely standalone three-part tokens with `[JWT]`. |
 | MAC addresses | Replace six hexadecimal pairs separated by colons or hyphens, or three dotted groups of four, with `[MAC]`. |
@@ -94,6 +95,22 @@ console.log(result.count) // 2
 | Unsupported | Unusual phone groupings, repeated spaces, phones attached to identifiers with a hyphen, internationalized emails, arbitrary secrets, PDFs and images. |
 
 A number that looks like a phone may be an unrelated ID. A missed match may still be sensitive. [Read the matching rules](ARCHITECTURE.md) or [inspect the test cases](redact.test.ts).
+
+### HTTP cookies
+
+Share a request or response header while keeping cookie names and settings useful for troubleshooting.
+
+~~~text
+Before
+Cookie: sid=demo; theme=dark
+Set-Cookie: sid=demo; Path=/; Secure; HttpOnly
+
+After
+Cookie: sid=[REDACTED]; theme=[REDACTED]
+Set-Cookie: sid=[REDACTED]; Path=/; Secure; HttpOnly
+~~~
+
+Each nonempty cookie value counts once. Request headers can contain several cookies. Put each response cookie on its own line. Review cookie names, response attributes, combined headers and headers embedded in commands or JSON manually.
 
 ### Web links
 

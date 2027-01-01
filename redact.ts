@@ -105,6 +105,30 @@ export function redact(input: string): { text: string; count: number } {
   const reserved = new Set(input.match(/\[(?:EMAIL|PHONE)_\d+\]/g))
   const next = { EMAIL: 1, PHONE: 1 }
   let count = 0
+
+  // Request headers carry multiple cookies. A response sets one cookie per line.
+  function maskCookie(pair: string): string {
+    const equal = pair.indexOf('=')
+    if (equal < 1 || !pair.slice(0, equal).trim()) return pair
+    const value = pair.slice(equal + 1)
+    const raw = value.trim()
+    if (!raw) return pair
+    const masked = maskLiteral(raw)
+    if (raw === masked) return pair
+    count++
+    return pair.slice(0, equal + 1) + value.replace(raw, masked)
+  }
+
+  const withoutCookies = input.replace(
+    /^([ \t]*(set-)?cookie[ \t]*:)([^\r\n]*)/gim,
+    (_, prefix: string, response: string | undefined, body: string) => {
+      if (!response) return prefix + body.split(';').map(maskCookie).join(';')
+      const end = body.indexOf(';')
+      if (end < 0) return prefix + maskCookie(body)
+      return prefix + maskCookie(body.slice(0, end)) + body.slice(end)
+    }
+  )
+
   function replaceMatch(
     value: string, header?: string, credential?: string,
     fieldName?: string, literalValue?: string, address?: string,
@@ -148,7 +172,7 @@ export function redact(input: string): { text: string; count: number } {
   }
 
   // Process each query parameter separately so a password cannot swallow later options.
-  const maskedInput = input.replace(withQueries, (value: string, url: string | undefined, ...groups: (string | undefined)[]) => {
+  const maskedInput = withoutCookies.replace(withQueries, (value: string, url: string | undefined, ...groups: (string | undefined)[]) => {
     if (!url) return replaceMatch(value, ...groups)
     const start = url.indexOf('?') + 1
     const base = url.slice(0, start).replace(candidates, replaceMatch)

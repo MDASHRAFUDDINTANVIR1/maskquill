@@ -8,6 +8,22 @@ const token = testHeader + '.e30.demo_-AA'
 const oversized = Buffer.from(JSON.stringify({ alg: 'demo', id: 'x'.repeat(4096) })).toString('base64url') + '.e30.demo'
 
 const cases = [
+  ['request cookies', 'Cookie: sid=demo; theme=dark', 'Cookie: sid=[REDACTED]; theme=[REDACTED]', 2],
+  ['response attributes', 'Set-Cookie: sid=demo; Path=/; Secure; HttpOnly; SameSite=Lax', 'Set-Cookie: sid=[REDACTED]; Path=/; Secure; HttpOnly; SameSite=Lax', 1],
+  ['expiry with comma', 'Set-Cookie: a=x; Expires=Wed, 21 Oct 2037 07:28:00 GMT', 'Set-Cookie: a=[REDACTED]; Expires=Wed, 21 Oct 2037 07:28:00 GMT', 1],
+  ['mixed case and spacing', '  cOoKiE:\tsid = x== ;\tb=y ', '  cOoKiE:\tsid = [REDACTED] ;\tb=[REDACTED] ', 2],
+  ['quoted cookie', 'Cookie: id="a=b"; blank=""', 'Cookie: id="[REDACTED]"; blank=""', 1],
+  ['empty cookie removal', 'Set-Cookie: sid=; Max-Age=0', 'Set-Cookie: sid=; Max-Age=0', 0],
+  ['masked cookies', 'Cookie: a=[REDACTED]; b="[REDACTED]"', 'Cookie: a=[REDACTED]; b="[REDACTED]"', 0],
+  ['duplicate names', 'Cookie: a=1; a=2', 'Cookie: a=[REDACTED]; a=[REDACTED]', 2],
+  ['separate response lines', 'Set-Cookie: id=x\r\nSet-Cookie: id=y\r\nAccept: text/plain', 'Set-Cookie: id=[REDACTED]\r\nSet-Cookie: id=[REDACTED]\r\nAccept: text/plain', 2],
+  ['empty header', 'Cookie:\nnext=demo', 'Cookie:\nnext=demo', 0],
+  ['unrelated header', 'X-Cookie: id=demo', 'X-Cookie: id=demo', 0],
+  ['ordinary prose', 'Recipe for a cookie: time=12', 'Recipe for a cookie: time=12', 0],
+  ['contact in cookie', 'Cookie: id=a@example.org\nb@example.org', 'Cookie: id=[REDACTED]\n[EMAIL_1]', 2],
+  ['cookie URL', 'Cookie: last=https://example.org/?token=demo', 'Cookie: last=[REDACTED]', 1],
+  ['cookie and authorization', 'Cookie: sid=x\nAuthorization: Bearer sample', 'Cookie: sid=[REDACTED]\nAuthorization: Bearer [REDACTED]', 2],
+  ['request attribute-like names', 'Cookie: Path=/; SameSite=Lax', 'Cookie: Path=[REDACTED]; SameSite=[REDACTED]', 2],
   ['web token', 'https://example.org/?token=demo&page=2', 'https://example.org/?token=[REDACTED]&page=2', 1],
   ['web password preserves options', 'http://app.test/?password=demo&lang=en#view', 'http://app.test/?password=[REDACTED]&lang=en#view', 1],
   ['encoded web name and value', 'HTTPS://app.test/?%61pi_key=a%26b%3Dc&q=a+b', 'HTTPS://app.test/?%61pi_key=[REDACTED]&q=a+b', 1],
