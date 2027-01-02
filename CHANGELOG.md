@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mask sensitive fields in nested JSON objects and arrays, including escaped and duplicate field names.
+
 - Mask sensitive uppercase environment assignments, including exported variables and quoted values in pasted `.env` text.
 
 - Mask private key blocks in pasted text, including incomplete blocks and keys with escaped line breaks.

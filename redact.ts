@@ -82,6 +82,54 @@ const withQueries = new RegExp('(' + urlQuery.source + ')|' + candidates.source,
 const envAssignment = /^([ \t]*(?:export[ \t]+)?([A-Z_][A-Z0-9_]*)[ \t]*=[ \t]*)([^\r\n]*)/gm
 const envSecret = /(?:^|_)(?:PASSWORD|PASSWD|SECRET|TOKEN|API_KEY|SECRET_KEY|PRIVATE_KEY|SIGNING_KEY|ACCESS_KEY_ID|SECRET_ACCESS_KEY)$/
 
+const jsonSecret = /^(?:id[_-]?token|session[_-]?id|private[_-]?key|secret[_-]?key|credentials|pin|otp)$/i
+
+// Validate first, then splice the original text to preserve duplicate keys,
+// whitespace, escapes and the exact spelling of unrelated numbers.
+function maskJson(input: string) {
+  const unchanged = { text: input, count: 0, valid: false }
+  if (!/^\s*[\[{]/.test(input)) return unchanged
+  try {
+    JSON.parse(input)
+  } catch {
+    return unchanged
+  }
+
+  const tokens = /"(?:\\.|[^"\\])*"|[{}[\]:]|[^\s,{}[\]:"]+/g
+  const parts: string[] = []
+  let cursor = 0
+  let sensitive = false
+  let depth = 0
+  let count = 0
+  for (const match of input.matchAll(tokens)) {
+    const value = match[0]
+    const opens = value === '{' || value === '['
+    if (depth) {
+      if (opens) depth++
+      if (value === '}' || value === ']') depth--
+      if (!depth) cursor = match.index + 1
+      continue
+    }
+    if (value === ':') continue
+    if (!sensitive) {
+      if (value.startsWith('"') && /^\s*:/.test(input.slice(match.index + value.length))) {
+        const name = JSON.parse(value)
+        sensitive = commonSecret.test(name) || jsonSecret.test(name)
+      }
+      continue
+    }
+    sensitive = false
+    if (['null', 'true', 'false', '""', '"[REDACTED]"'].includes(value)) continue
+    parts.push(input.slice(cursor, match.index), '"[REDACTED]"')
+    count++
+    if (opens) depth = 1
+    else cursor = match.index + value.length
+  }
+  if (!count) return { ...unchanged, valid: true }
+  parts.push(input.slice(cursor))
+  return { text: parts.join(''), count, valid: true }
+}
+
 function maskLiteral(raw: string): string {
   const quote = raw.startsWith('"') || raw.startsWith("'") ? raw[0] : ''
   const inner = quote ? raw.slice(1, -1) : raw
@@ -125,7 +173,9 @@ export function redact(input: string): { text: string; count: number } {
   parts.push(input.slice(cursor))
   const withoutKeys = parts.join('')
 
-  const withoutEnv = withoutKeys.replace(envAssignment, (line, prefix: string, name: string, body: string) => {
+  const json = maskJson(withoutKeys)
+  count += json.count
+  const withoutEnv = json.text.replace(envAssignment, (line, prefix: string, name: string, body: string) => {
     if (!envSecret.test(name) || !body || body.startsWith('#')) return line
     // A hash inside quotes belongs to the value. Preserve trailing comments.
     const quoted = /^("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')(?=[ \t]*(?:#|$))/.exec(body)
@@ -175,6 +225,8 @@ export function redact(input: string): { text: string; count: number } {
     const prefix = header ?? fieldName
     const raw = credential ?? literalValue
     if (prefix && raw) {
+      // The text matcher can include closing braces in an unquoted literal.
+      if (json.valid && fieldName && /^(?:null|true|false)[}\]]*$/.test(raw)) return value
       const masked = maskLiteral(raw)
       if (masked !== raw) count++
       return prefix + masked

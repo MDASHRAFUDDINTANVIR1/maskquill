@@ -79,6 +79,7 @@ console.log(result.count) // 2
 
 | Pattern | Current behavior |
 | --- | --- |
+| JSON fields | Mask recognized secrets in nested objects and arrays while keeping surrounding formatting. |
 | Environment variables | Hide values of common uppercase secret names in pasted `.env` lines. |
 | Private keys | Replace recognized private key blocks with `[REDACTED]`. |
 | HTTP cookies | Hide values in standalone `Cookie` and `Set-Cookie` header lines. |
@@ -97,6 +98,18 @@ console.log(result.count) // 2
 | Unsupported | Unusual phone groupings, repeated spaces, phones attached to identifiers with a hyphen, internationalized emails, arbitrary secrets, PDFs and images. |
 
 A number that looks like a phone may be an unrelated ID. A missed match may still be sensitive. [Read the matching rules](ARCHITECTURE.md) or [inspect the test cases](redact.test.ts).
+
+### JSON fields
+
+Paste one complete JSON object or array. For example, a support ticket can include a request body with its page number intact.
+
+~~~json
+{"auth":{"clientSecret":"[REDACTED]"},"page":2}
+~~~
+
+The rule checks names such as `password`, `apiKey`, `token`, `refresh_token`, `clientSecret`, `privateKey`, `sessionId`, `pin`, `otp` and `credentials`. It replaces a matching string, number, object or array with the string `"[REDACTED]"`. An entire credentials object counts once. Empty strings, nulls and booleans stay unchanged.
+
+Review custom names and JSON embedded in strings manually. Incomplete documents fall back to ordinary text matching. Other text rules still run, so review the output before using it as JSON.
 
 ### Environment variables
 

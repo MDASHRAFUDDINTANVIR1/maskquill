@@ -8,6 +8,23 @@ const token = testHeader + '.e30.demo_-AA'
 const oversized = Buffer.from(JSON.stringify({ alg: 'demo', id: 'x'.repeat(4096) })).toString('base64url') + '.e30.demo'
 
 const cases = [
+  ['plain text password remains sensitive', 'password=false, next', 'password=[REDACTED], next', 1],
+  ['nested JSON secret', '{"app":{"clientSecret":"demo","port":80}}', '{"app":{"clientSecret":"[REDACTED]","port":80}}', 1],
+  ['JSON arrays', '[{"token":"a"},{"refresh_token":"b"}]', '[{"token":"[REDACTED]"},{"refresh_token":"[REDACTED]"}]', 2],
+  ['JSON formatting', '{\r\n  "sessionId" :\n "abc" , "n":1.00\r\n}', '{\r\n  "sessionId" :\n "[REDACTED]" , "n":1.00\r\n}', 1],
+  ['JSON numeric PIN', '{"pin":1234,"retry":0}', '{"pin":"[REDACTED]","retry":0}', 1],
+  ['JSON escaped name', '{"to\\u006ben":"demo"}', '{"to\\u006ben":"[REDACTED]"}', 1],
+  ['JSON escaped value', '{"secret":"one\\"two\\\\three"}', '{"secret":"[REDACTED]"}', 1],
+  ['JSON duplicate keys', '{"token":"a","token":"b"}', '{"token":"[REDACTED]","token":"[REDACTED]"}', 2],
+  ['JSON unrelated fields', '{"tokenCount":5,"publicKey":"demo","code":200}', '{"tokenCount":5,"publicKey":"demo","code":200}', 0],
+  ['JSON empty and masked', '{"token":"","secret":"[REDACTED]"}', '{"token":"","secret":"[REDACTED]"}', 0],
+  ['JSON contact precedence', '{"secret":"a@example.org","to":"b@example.org"}', '{"secret":"[REDACTED]","to":"[EMAIL_1]"}', 2],
+  ['JSON composite value', '{"credentials":[{"token":"demo"},"}"],"ok":true}', '{"credentials":"[REDACTED]","ok":true}', 1],
+  ['JSON object value', '{"secret":{"a":[1,2]},"v":3}', '{"secret":"[REDACTED]","v":3}', 1],
+  ['JSON text inside a string', '{"message":"\\"token\\":\\"demo\\""}', '{"message":"\\"token\\":\\"demo\\""}', 0],
+  ['JSON null and false', '{"token":null,"secret":false}', '{"token":null,"secret":false}', 0],
+  ['JSON malformed fallback', '{"note":"a@example.org"', '{"note":"[EMAIL_1]"', 1],
+  ['JSON private key field', '{"private_key":"sample","idToken":"t"}', '{"private_key":"[REDACTED]","idToken":"[REDACTED]"}', 2],
   ['dotenv unfinished quote', 'APP_SECRET="sample # still private', 'APP_SECRET=[REDACTED]', 1],
   ['dotenv secret', 'JWT_SECRET=sample', 'JWT_SECRET=[REDACTED]', 1],
   ['dotenv export', '  export CLIENT_SECRET = "demo # value"  # keep', '  export CLIENT_SECRET = "[REDACTED]"  # keep', 1],
@@ -286,4 +303,18 @@ test('a different end label cannot expose the rest of the key', () => {
 test('a lone end marker does not hide later text', () => {
   const text = '-----END PRIVATE KEY-----\nkeep'
   assert.deepEqual(redact(text), { text, count: 0 })
+})
+
+test('JSON password and API key placeholders remain valid JSON', () => {
+  const text = '{"password":null,"apiKey":false,"accessToken":true}'
+  assert.deepEqual(redact(text), { text, count: 0 })
+})
+
+test('JSON output parses after masking nested credentials', () => {
+  const input = { items: [{ password: 1234 }, { credentials: { token: 'demo' } }], page: 2 }
+  const result = redact(JSON.stringify(input, null, 2))
+  assert.deepEqual(JSON.parse(result.text), {
+    items: [{ password: '[REDACTED]' }, { credentials: '[REDACTED]' }], page: 2
+  })
+  assert.equal(result.count, 2)
 })
