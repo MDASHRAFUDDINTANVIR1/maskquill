@@ -382,3 +382,56 @@ test('summary resets between calls and ignores existing markers', () => {
   assert.ok(Object.values(second.summary).every(n => n === 0))
   assert.equal(first.summary.email, 1)
 })
+
+const categoryExamples = {
+  email: 'demo@example.org',
+  phone: '01700-000000',
+  privateKey: keyBlock('PRIVATE KEY'),
+  jsonField: '{"pin":1234}',
+  environment: 'APP_SECRET=demo',
+  cookie: 'Cookie: sid=demo',
+  databaseCredentials: 'redis://demo:sample@localhost',
+  authorization: 'Authorization: Bearer demo',
+  labelledSecret: 'password=sample',
+  queryParameter: 'https://example.org/?token=demo',
+  jwt: token,
+  card: '4242424242424242',
+  ip: '192.0.2.8',
+  mac: '02:ab:cd:01:23:45',
+  otp: 'OTP 123456'
+}
+
+const categories = Object.keys(categoryExamples) as (keyof typeof categoryExamples)[]
+for (const category of categories) {
+  test('disable only ' + category + ' for one call', () => {
+    const input = categoryExamples[category]
+    const options = { disable: [category] }
+    assert.deepEqual(redact(input, options), { text: input, count: 0 })
+    const result = redactWithSummary(input, options)
+    assert.equal(result.summary[category], 0)
+    assert.equal(result.count, 0)
+    assert.equal(redactWithSummary(input).summary[category], 1)
+  })
+}
+
+test('disabled fields still allow enabled contact rules', () => {
+  const result = redactWithSummary('password=demo@example.org', { disable: ['labelledSecret'] })
+  assert.equal(result.text, 'password=[EMAIL_1]')
+  assert.equal(result.summary.email, 1)
+  assert.equal(result.summary.labelledSecret, 0)
+})
+
+test('disabling contact rules keeps credential masking active', () => {
+  assert.deepEqual(redact('demo@example.org password=demo@example.org OTP 123456', {
+    disable: ['email', 'otp']
+  }), { text: 'demo@example.org password=[REDACTED] OTP 123456', count: 1 })
+})
+
+test('disabling every category preserves the original text', () => {
+  const input = Object.values(categoryExamples).join('\n')
+  assert.deepEqual(redact(input, { disable: categories }), { text: input, count: 0 })
+})
+
+test('reject unknown categories from JavaScript callers', () => {
+  assert.throws(() => redact('example', { disable: ['unknown' as never] }), TypeError)
+})

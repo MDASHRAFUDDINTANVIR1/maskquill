@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Allow callers to disable individual redaction categories for one call. All categories remain enabled by default.
+
 - Add `redactWithSummary` and show category counts in the demos. Keep the original `redact` result unchanged.
 
 - Mask labelled one-time codes in sign-in messages while preserving unrelated order numbers.

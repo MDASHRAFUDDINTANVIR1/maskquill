@@ -75,6 +75,25 @@ console.log(result.count) // 2
 
 `redact(input: string)` returns a new string in `text` and the number of matched occurrences in `count`. A fresh call starts a fresh set of labels. Existing labels such as `[EMAIL_1]` are skipped when assigning new ones.
 
+### Choose which categories to mask
+
+All 15 categories are enabled by default. Pass a `disable` list to `redact` or `redactWithSummary` to change one call. For example, keep a test server address visible while masking a contact email.
+
+~~~ts
+import { redactWithSummary } from './redact.ts'
+
+const result = redactWithSummary('192.0.2.8 demo@example.org', {
+  disable: ['ip']
+})
+console.log(result.text)          // 192.0.2.8 [EMAIL_1]
+console.log(result.summary.ip)    // 0
+console.log(result.summary.email) // 1
+~~~
+
+Use the exact summary field names below. Unknown names raise a `TypeError`. Each call starts fresh. TypeScript callers can import the `RedactionOptions` and `RedactionCategory` types.
+
+**Review the output before sharing.** Disabled rules can leave sensitive values visible. Other enabled rules still apply to the same text. For example, disabling `environment` alone can still leave `DB_PASSWORD` masked by `labelledSecret`.
+
 ### Count matches by category
 
 Use `redactWithSummary` to see which rules changed the text. The original `redact` function still returns only `text` and `count`.

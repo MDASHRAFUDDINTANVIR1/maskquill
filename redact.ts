@@ -78,15 +78,32 @@ function isSensitiveName(name: string, specific: RegExp): boolean {
   }
 }
 
-const candidates = new RegExp([
-  auth.source,
-  field.source + '(' + literal.source + ')',
-  '(' + email.source + ')',
-  phone.source,
-  database.source,
-].join('|'), 'giu')
+const emptySummary = {
+  email: 0, phone: 0, privateKey: 0, jsonField: 0, environment: 0,
+  cookie: 0, databaseCredentials: 0, authorization: 0, labelledSecret: 0,
+  queryParameter: 0, jwt: 0, card: 0, ip: 0, mac: 0, otp: 0
+}
 
-const withQueries = new RegExp('(' + urlQuery.source + ')|' + candidates.source, 'giu')
+export type RedactionCategory = keyof typeof emptySummary
+export type RedactionOptions = { disable?: readonly RedactionCategory[] }
+
+function buildMatchers(disabled: ReadonlySet<RedactionCategory>) {
+  // A never-matching prefix keeps capture positions stable while allowing
+  // other rules to find matches inside a disabled field.
+  const rule = (name: RedactionCategory, source: string) =>
+    disabled.has(name) ? '(?!)' + source : source
+  const candidates = new RegExp([
+    rule('authorization', auth.source),
+    rule('labelledSecret', field.source + '(' + literal.source + ')'),
+    rule('email', '(' + email.source + ')'),
+    rule('phone', phone.source),
+    rule('databaseCredentials', database.source),
+  ].join('|'), 'giu')
+  const withQueries = new RegExp('(' + urlQuery.source + ')|' + candidates.source, 'giu')
+  return { candidates, withQueries }
+}
+
+const defaultMatchers = buildMatchers(new Set<RedactionCategory>())
 
 // Limit whole-line matching to conventional uppercase environment assignments.
 const envAssignment = /^([ \t]*(?:export[ \t]+)?([A-Z_][A-Z0-9_]*)[ \t]*=[ \t]*)([^\r\n]*)/gm
@@ -96,7 +113,7 @@ const jsonSecret = /^(?:id[_-]?token|session[_-]?id|private[_-]?key|secret[_-]?k
 
 // Validate first, then splice the original text to preserve duplicate keys,
 // whitespace, escapes and the exact spelling of unrelated numbers.
-function maskJson(input: string) {
+function maskJson(input: string, enabled: boolean) {
   const unchanged = { text: input, count: 0, valid: false }
   if (!/^\s*[\[{]/.test(input)) return unchanged
   try {
@@ -105,6 +122,7 @@ function maskJson(input: string) {
     return unchanged
   }
 
+  if (!enabled) return { ...unchanged, valid: true }
   const tokens = /"(?:\\.|[^"\\])*"|[{}[\]:]|[^\s,{}[\]:"]+/g
   const parts: string[] = []
   let cursor = 0
@@ -160,28 +178,29 @@ function localNumber(value: string): string {
 }
 
 /** Keep the original two-field result for existing callers. */
-export function redact(input: string): { text: string; count: number } {
-  const { text, count } = redactWithSummary(input)
+export function redact(input: string, options?: RedactionOptions): { text: string; count: number } {
+  const { text, count } = redactWithSummary(input, options)
   return { text, count }
 }
 
 /** Count masked occurrences by the rule that replaced them in this call. */
-export function redactWithSummary(input: string) {
+export function redactWithSummary(input: string, options: RedactionOptions = {}) {
   const aliases = { EMAIL: new Map<string, string>(), PHONE: new Map<string, string>() }
   const reserved = new Set(input.match(/\[(?:EMAIL|PHONE)_\d+\]/g))
   const next = { EMAIL: 1, PHONE: 1 }
-  const summary = {
-    email: 0, phone: 0, privateKey: 0, jsonField: 0, environment: 0,
-    cookie: 0, databaseCredentials: 0, authorization: 0, labelledSecret: 0,
-    queryParameter: 0, jwt: 0, card: 0, ip: 0, mac: 0, otp: 0
+  const summary = { ...emptySummary }
+  const disabled = new Set(options.disable)
+  for (const category of disabled) {
+    if (!Object.hasOwn(summary, category)) throw new TypeError('Unknown redaction category')
   }
+  const { candidates, withQueries } = disabled.size ? buildMatchers(disabled) : defaultMatchers
 
   // Find each matching end marker without decoding the key body.
   const beginKey = /-----BEGIN ((?:(?:RSA|EC|DSA|OPENSSH|ENCRYPTED) )?PRIVATE KEY|PGP PRIVATE KEY BLOCK)-----/g
   const parts: string[] = []
   let cursor = 0
   let opening: RegExpExecArray | null
-  while ((opening = beginKey.exec(input)) !== null) {
+  while (!disabled.has('privateKey') && (opening = beginKey.exec(input)) !== null) {
     const closing = '-----END ' + opening[1] + '-----'
     const end = input.indexOf(closing, beginKey.lastIndex)
     parts.push(input.slice(cursor, opening.index), '[REDACTED]')
@@ -193,9 +212,9 @@ export function redactWithSummary(input: string) {
   parts.push(input.slice(cursor))
   const withoutKeys = parts.join('')
 
-  const json = maskJson(withoutKeys)
+  const json = maskJson(withoutKeys, !disabled.has('jsonField'))
   summary.jsonField = json.count
-  const withoutEnv = json.text.replace(envAssignment, (line, prefix: string, name: string, body: string) => {
+  const withoutEnv = disabled.has('environment') ? json.text : json.text.replace(envAssignment, (line, prefix: string, name: string, body: string) => {
     if (!envSecret.test(name) || !body || body.startsWith('#')) return line
     // A hash inside quotes belongs to the value. Preserve trailing comments.
     const quoted = /^("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')(?=[ \t]*(?:#|$))/.exec(body)
@@ -222,7 +241,7 @@ export function redactWithSummary(input: string) {
     return pair.slice(0, equal + 1) + value.replace(raw, masked)
   }
 
-  const withoutCookies = withoutEnv.replace(
+  const withoutCookies = disabled.has('cookie') ? withoutEnv : withoutEnv.replace(
     /^([ \t]*(set-)?cookie[ \t]*:)([^\r\n]*)/gim,
     (_, prefix: string, response: string | undefined, body: string) => {
       if (!response) return prefix + body.split(';').map(maskCookie).join(';')
@@ -267,7 +286,7 @@ export function redactWithSummary(input: string) {
 
   function maskParameter(part: string, specific: RegExp): string {
     const equal = part.indexOf('=')
-    if (equal < 1 || !isSensitiveName(part.slice(0, equal), specific)) {
+    if (disabled.has('queryParameter') || equal < 1 || !isSensitiveName(part.slice(0, equal), specific)) {
       return part.replace(candidates, replaceMatch)
     }
     const raw = part.slice(equal + 1)
@@ -285,27 +304,27 @@ export function redactWithSummary(input: string) {
     return base + url.slice(start).split('&').map(part => maskParameter(part, specific)).join('&')
   })
   // A secret or contact already masked above counts only once.
-  const withoutTokens = maskedInput.replace(jwt, (value, header: string) => {
+  const withoutTokens = disabled.has('jwt') ? maskedInput : maskedInput.replace(jwt, (value, header: string) => {
     if (!hasJwtHeader(header)) return value
     summary.jwt++
     return '[JWT]'
   })
-  const withoutCards = withoutTokens.replace(card, value => {
+  const withoutCards = disabled.has('card') ? withoutTokens : withoutTokens.replace(card, value => {
     const digits = value.replace(/[ -]/g, '')
     if (/^(.)\1+$/.test(digits) || !passesLuhn(digits)) return value
     summary.card++
     return '[CARD]'
   })
-  const withoutIPs = withoutCards.replace(ipAddress, (value, bracketed, bare) => {
+  const withoutIPs = disabled.has('ip') ? withoutCards : withoutCards.replace(ipAddress, (value, bracketed, bare) => {
     if (!isIP(bracketed ?? bare)) return value
     summary.ip++
     return '[IP]'
   })
-  const withoutMACs = withoutIPs.replace(macAddress, () => {
+  const withoutMACs = disabled.has('mac') ? withoutIPs : withoutIPs.replace(macAddress, () => {
     summary.mac++
     return '[MAC]'
   })
-  const text = withoutMACs.replace(otpAfterLabel, (_, prefix: string) => {
+  const text = disabled.has('otp') ? withoutMACs : withoutMACs.replace(otpAfterLabel, (_, prefix: string) => {
     summary.otp++
     return prefix + '[OTP]'
   }).replace(otpBeforeLabel, (_, suffix: string) => {
