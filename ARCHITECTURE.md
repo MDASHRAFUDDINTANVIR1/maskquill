@@ -10,7 +10,8 @@
 6. Scan the remaining text for card numbers. Remove separators for the checksum only. Starting with the second digit from the right, double alternate digits and subtract nine from results above nine. Accept totals divisible by ten, excluding runs of one repeated digit. Replace each match with `[CARD]`. A number inside an already masked email or password contributes no extra match.
 7. Find IPv4 and IPv6 candidates in the remaining text. Use `isIP` from `node:net` to check the syntax locally. Replace bracketed IPv6 hosts as a unit to avoid double brackets. A database URL can contribute separate matches for credentials and the host.
 8. Match separated MAC addresses after IPv6 so six pairs inside an IPv6 address cannot split it. Require the same separator between all six pairs or accept three dotted groups of four hexadecimal digits. Leave compact identifiers and mixed separators unchanged.
-9. Return the rewritten text and match count. The maps stay inside the function call.
+9. Match one-time codes after other detectors. Require a same-line label before the digits or a phrase such as “is your OTP” after them. Keep the surrounding text and replace the digits with `[OTP]`. Skip unlabelled numbers and avoid matching parts of longer digit sequences.
+10. Return the rewritten text and match count. The maps stay inside the function call.
 
 ## Design limits
 

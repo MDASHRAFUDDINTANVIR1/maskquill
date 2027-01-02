@@ -79,6 +79,7 @@ console.log(result.count) // 2
 
 | Pattern | Current behavior |
 | --- | --- |
+| One-time codes | Mask 4–8 consecutive digits next to a recognized English label on the same line. |
 | JSON fields | Mask recognized secrets in nested objects and arrays while keeping surrounding formatting. |
 | Environment variables | Hide values of common uppercase secret names in pasted `.env` lines. |
 | Private keys | Replace recognized private key blocks with `[REDACTED]`. |
@@ -98,6 +99,19 @@ console.log(result.count) // 2
 | Unsupported | Unusual phone groupings, repeated spaces, phones attached to identifiers with a hyphen, internationalized emails, arbitrary secrets, PDFs and images. |
 
 A number that looks like a phone may be an unrelated ID. A missed match may still be sensitive. [Read the matching rules](ARCHITECTURE.md) or [inspect the test cases](redact.test.ts).
+
+### One-time codes
+
+When sharing a sign-in message, keep the order reference and hide the verification code.
+
+~~~text
+Before   Order 123456, your OTP is 012345.
+After    Order 123456, your OTP is [OTP].
+~~~
+
+MaskQuill recognizes labels such as `OTP`, `one-time code`, `verification code` and `login code`. It also recognizes phrases like `123456 is your OTP`. Password and JSON rules take priority and may use `[REDACTED]` instead.
+
+Review unlabelled codes, codes split across lines or groups, and codes containing letters manually.
 
 ### JSON fields
 

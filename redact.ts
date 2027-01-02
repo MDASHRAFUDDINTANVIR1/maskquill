@@ -1,5 +1,15 @@
 import { isIP } from 'node:net'
 
+// Require explicit context on the same line. Bare numbers often identify orders.
+const otpLabel = String.raw`(?:otp(?:[ \t_-]+code)?|one[ \t-]+time[ \t-]+(?:password|code)|(?:verification|login)[ \t_-]+code)`
+const otpDigits = String.raw`[0-9\u09e6-\u09ef]{4,8}`
+const otpAfterLabel = new RegExp(
+  String.raw`(?<![\p{L}\p{M}\p{N}_])(${otpLabel}(?:[ \t]+is)?(?:[ \t]*[:=][ \t]*|[ \t]+))${otpDigits}(?![\p{L}\p{M}\p{N}_-]|[./]\p{N})`, 'giu'
+)
+const otpBeforeLabel = new RegExp(
+  String.raw`(?<![\p{L}\p{M}\p{N}_./-])${otpDigits}([ \t]+is[ \t]+your[ \t]+${otpLabel})(?![\p{L}\p{M}\p{N}_])`, 'giu'
+)
+
 // Bound header decoding and keep sentence punctuation outside the token.
 const jwt = /(?<![\w.-])([A-Za-z0-9_-]{1,4096})\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*(?![\w-]|\.[\w-])/g
 
@@ -281,9 +291,16 @@ export function redact(input: string): { text: string; count: number } {
     count++
     return '[IP]'
   })
-  const text = withoutIPs.replace(macAddress, () => {
+  const withoutMACs = withoutIPs.replace(macAddress, () => {
     count++
     return '[MAC]'
+  })
+  const text = withoutMACs.replace(otpAfterLabel, (_, prefix: string) => {
+    count++
+    return prefix + '[OTP]'
+  }).replace(otpBeforeLabel, (_, suffix: string) => {
+    count++
+    return '[OTP]' + suffix
   })
   return { text, count }
 }
