@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `redactWithSummary` and show category counts in the demos. Keep the original `redact` result unchanged.
+
 - Mask labelled one-time codes in sign-in messages while preserving unrelated order numbers.
 
 - Mask sensitive fields in nested JSON objects and arrays, including escaped and duplicate field names.

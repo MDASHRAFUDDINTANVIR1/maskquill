@@ -159,12 +159,22 @@ function localNumber(value: string): string {
     .replace(/^\+?88/, '')
 }
 
-/** Assign aliases only for this call. No input or lookup table is persisted. */
+/** Keep the original two-field result for existing callers. */
 export function redact(input: string): { text: string; count: number } {
+  const { text, count } = redactWithSummary(input)
+  return { text, count }
+}
+
+/** Count masked occurrences by the rule that replaced them in this call. */
+export function redactWithSummary(input: string) {
   const aliases = { EMAIL: new Map<string, string>(), PHONE: new Map<string, string>() }
   const reserved = new Set(input.match(/\[(?:EMAIL|PHONE)_\d+\]/g))
   const next = { EMAIL: 1, PHONE: 1 }
-  let count = 0
+  const summary = {
+    email: 0, phone: 0, privateKey: 0, jsonField: 0, environment: 0,
+    cookie: 0, databaseCredentials: 0, authorization: 0, labelledSecret: 0,
+    queryParameter: 0, jwt: 0, card: 0, ip: 0, mac: 0, otp: 0
+  }
 
   // Find each matching end marker without decoding the key body.
   const beginKey = /-----BEGIN ((?:(?:RSA|EC|DSA|OPENSSH|ENCRYPTED) )?PRIVATE KEY|PGP PRIVATE KEY BLOCK)-----/g
@@ -175,7 +185,7 @@ export function redact(input: string): { text: string; count: number } {
     const closing = '-----END ' + opening[1] + '-----'
     const end = input.indexOf(closing, beginKey.lastIndex)
     parts.push(input.slice(cursor, opening.index), '[REDACTED]')
-    count++
+    summary.privateKey++
     // A truncated paste can still contain sensitive material.
     cursor = end < 0 ? input.length : end + closing.length
     beginKey.lastIndex = cursor
@@ -184,7 +194,7 @@ export function redact(input: string): { text: string; count: number } {
   const withoutKeys = parts.join('')
 
   const json = maskJson(withoutKeys)
-  count += json.count
+  summary.jsonField = json.count
   const withoutEnv = json.text.replace(envAssignment, (line, prefix: string, name: string, body: string) => {
     if (!envSecret.test(name) || !body || body.startsWith('#')) return line
     // A hash inside quotes belongs to the value. Preserve trailing comments.
@@ -195,7 +205,7 @@ export function redact(input: string): { text: string; count: number } {
     if (!raw || raw === '[REDACTED]') return line
     const masked = quoted ? maskLiteral(raw) : '[REDACTED]'
     if (masked === raw) return line
-    count++
+    summary.environment++
     return prefix + masked + body.slice(raw.length)
   })
 
@@ -208,7 +218,7 @@ export function redact(input: string): { text: string; count: number } {
     if (!raw) return pair
     const masked = maskLiteral(raw)
     if (raw === masked) return pair
-    count++
+    summary.cookie++
     return pair.slice(0, equal + 1) + value.replace(raw, masked)
   }
 
@@ -229,7 +239,7 @@ export function redact(input: string): { text: string; count: number } {
   ): string {
     if (scheme && userinfo) {
       if (userinfo === '[REDACTED]') return value
-      count++
+      summary.databaseCredentials++
       return scheme + '[REDACTED]@'
     }
     const prefix = header ?? fieldName
@@ -238,13 +248,13 @@ export function redact(input: string): { text: string; count: number } {
       // The text matcher can include closing braces in an unquoted literal.
       if (json.valid && fieldName && /^(?:null|true|false)[}\]]*$/.test(raw)) return value
       const masked = maskLiteral(raw)
-      if (masked !== raw) count++
+      if (masked !== raw) summary[header ? 'authorization' : 'labelledSecret']++
       return prefix + masked
     }
     const kind = address ? 'EMAIL' : 'PHONE'
     const key = address ? emailKey(address) : localNumber(value)
     const seen = aliases[kind]
-    count++
+    summary[address ? 'email' : 'phone']++
     const prior = seen.get(key)
     if (prior) return prior
     let alias: string
@@ -262,7 +272,7 @@ export function redact(input: string): { text: string; count: number } {
     }
     const raw = part.slice(equal + 1)
     if (!raw || raw === '[REDACTED]') return part
-    count++
+    summary.queryParameter++
     return part.slice(0, equal + 1) + '[REDACTED]'
   }
 
@@ -277,30 +287,31 @@ export function redact(input: string): { text: string; count: number } {
   // A secret or contact already masked above counts only once.
   const withoutTokens = maskedInput.replace(jwt, (value, header: string) => {
     if (!hasJwtHeader(header)) return value
-    count++
+    summary.jwt++
     return '[JWT]'
   })
   const withoutCards = withoutTokens.replace(card, value => {
     const digits = value.replace(/[ -]/g, '')
     if (/^(.)\1+$/.test(digits) || !passesLuhn(digits)) return value
-    count++
+    summary.card++
     return '[CARD]'
   })
   const withoutIPs = withoutCards.replace(ipAddress, (value, bracketed, bare) => {
     if (!isIP(bracketed ?? bare)) return value
-    count++
+    summary.ip++
     return '[IP]'
   })
   const withoutMACs = withoutIPs.replace(macAddress, () => {
-    count++
+    summary.mac++
     return '[MAC]'
   })
   const text = withoutMACs.replace(otpAfterLabel, (_, prefix: string) => {
-    count++
+    summary.otp++
     return prefix + '[OTP]'
   }).replace(otpBeforeLabel, (_, suffix: string) => {
-    count++
+    summary.otp++
     return '[OTP]' + suffix
   })
-  return { text, count }
+  const count = Object.values(summary).reduce((total, n) => total + n, 0)
+  return { text, count, summary }
 }

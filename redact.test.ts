@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { redact } from './redact.ts'
+import { redact, redactWithSummary } from './redact.ts'
 
 const testHeader = Buffer.from(JSON.stringify({ alg: 'demo', typ: 'JWT' })).toString('base64url')
 const token = testHeader + '.e30.demo_-AA'
@@ -248,6 +248,9 @@ for (const [name, input, text, count] of cases) {
   test(name, () => {
     assert.deepEqual(redact(input), { text, count })
     assert.equal(redact(text).text, text)
+    const result = redactWithSummary(input)
+    assert.equal(result.text, text)
+    assert.equal(Object.values(result.summary).reduce((sum, n) => sum + n, 0), count)
   })
 }
 
@@ -338,4 +341,44 @@ test('JSON output parses after masking nested credentials', () => {
     items: [{ password: '[REDACTED]' }, { credentials: '[REDACTED]' }], page: 2
   })
   assert.equal(result.count, 2)
+})
+
+test('summary counts repeated contacts and both OTP word orders', () => {
+  const result = redactWithSummary('a@example.org a@example.org OTP 1234, 4321 is your OTP')
+  assert.equal(result.summary.email, 2)
+  assert.equal(result.summary.otp, 2)
+  assert.equal(result.count, 4)
+})
+
+test('summary contains only fixed categories and numeric counts', () => {
+  const result = redactWithSummary([
+    '01700-000000 192.0.2.8 02:ab:cd:01:23:45 4242424242424242',
+    'Cookie: sid=demo; visitor=demo@example.org',
+    'Authorization: Bearer demo',
+    'password=sample',
+    'APP_SECRET=demo',
+    'mysql://demo:sample@db.test/shop?password=demo',
+    'eyJhbGciOiJkZW1vIn0.e30.demo',
+    keyBlock('PRIVATE KEY')
+  ].join('\n'))
+  assert.deepEqual(result.summary, {
+    email: 0, phone: 1, privateKey: 1, jsonField: 0, environment: 1,
+    cookie: 2, databaseCredentials: 1, authorization: 1, labelledSecret: 1,
+    queryParameter: 1, jwt: 1, card: 1, ip: 1, mac: 1, otp: 0
+  })
+  assert.equal(result.count, 13)
+})
+
+test('a masked JSON object counts once without counting nested secrets', () => {
+  const result = redactWithSummary('{"credentials":{"password":"demo","otp":1234}}')
+  assert.equal(result.summary.jsonField, 1)
+  assert.equal(result.count, 1)
+})
+
+test('summary resets between calls and ignores existing markers', () => {
+  const first = redactWithSummary('demo@example.org')
+  const second = redactWithSummary(first.text)
+  assert.equal(second.count, 0)
+  assert.ok(Object.values(second.summary).every(n => n === 0))
+  assert.equal(first.summary.email, 1)
 })

@@ -44,7 +44,7 @@ npm run demo
 npm test
 ```
 
-The default demo prints the masked ticket and `Matches: 3`. Try two more examples without entering any personal data.
+The default demo prints the masked ticket, `Matches: 3`, and the breakdown of one email and two phone matches. Try two more examples without entering any personal data.
 
 | Command | What to look for |
 | --- | --- |
@@ -74,6 +74,29 @@ console.log(result.count) // 2
 ```
 
 `redact(input: string)` returns a new string in `text` and the number of matched occurrences in `count`. A fresh call starts a fresh set of labels. Existing labels such as `[EMAIL_1]` are skipped when assigning new ones.
+
+### Count matches by category
+
+Use `redactWithSummary` to see which rules changed the text. The original `redact` function still returns only `text` and `count`.
+
+~~~ts
+import { redactWithSummary } from './redact.ts'
+
+const result = redactWithSummary('Order 123456, OTP 4321. Reply to demo@example.org.')
+console.log(result.text)          // Order 123456, OTP [OTP]. Reply to [EMAIL_1].
+console.log(result.count)         // 2
+console.log(result.summary.otp)   // 1
+console.log(result.summary.email) // 1
+~~~
+
+Each occurrence counts once, even when the same address appears twice. A cookie containing an email counts as a cookie. A masked credentials object counts as one JSON field. The summary contains only numeric counts, including zeros for unused categories. The demo prints only categories with matches.
+
+| Group | Summary fields |
+| --- | --- |
+| Contacts and devices | `email`, `phone`, `ip`, `mac` |
+| Configuration | `privateKey`, `jsonField`, `environment`, `labelledSecret` |
+| Requests and connections | `cookie`, `authorization`, `databaseCredentials`, `queryParameter` |
+| Tokens and payments | `jwt`, `otp`, `card` |
 
 ## Coverage
 
