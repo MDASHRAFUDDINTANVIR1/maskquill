@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mask sensitive uppercase environment assignments, including exported variables and quoted values in pasted `.env` text.
+
 - Mask private key blocks in pasted text, including incomplete blocks and keys with escaped line breaks.
 
 - Mask values in Cookie and Set-Cookie header lines while keeping cookie names and response settings visible.

@@ -15,7 +15,6 @@ function hasJwtHeader(encoded: string): boolean {
 // Require one consistent separator. Skip compact IDs and slices of longer runs.
 const macAddress = /(?<![\p{L}\p{M}\p{N}_.-])(?<!\b[a-f0-9]{2}:)(?:[a-f0-9]{2}([:-])(?:[a-f0-9]{2}\1){4}[a-f0-9]{2}|(?:[a-f0-9]{4}\.){2}[a-f0-9]{4})(?![\p{L}\p{M}\p{N}_:-]|\.[\p{L}\p{N}_])/giu
 
-
 // Find bounded candidates only. Let Node validate octets and IPv6 compression.
 const ipv4 = String.raw`(?:\d{1,3}\.){3}\d{1,3}`
 const ipv6 = String.raw`[a-fA-F0-9]{0,4}:[a-fA-F0-9:]{0,38}:(?:${ipv4}|[a-fA-F0-9]{0,4})`
@@ -60,7 +59,6 @@ function passesLuhn(digits: string): boolean {
   return sum % 10 === 0
 }
 
-
 function isSensitiveName(name: string, specific: RegExp): boolean {
   try {
     const decoded = decodeURIComponent(name)
@@ -79,6 +77,10 @@ const candidates = new RegExp([
 ].join('|'), 'giu')
 
 const withQueries = new RegExp('(' + urlQuery.source + ')|' + candidates.source, 'giu')
+
+// Limit whole-line matching to conventional uppercase environment assignments.
+const envAssignment = /^([ \t]*(?:export[ \t]+)?([A-Z_][A-Z0-9_]*)[ \t]*=[ \t]*)([^\r\n]*)/gm
+const envSecret = /(?:^|_)(?:PASSWORD|PASSWD|SECRET|TOKEN|API_KEY|SECRET_KEY|PRIVATE_KEY|SIGNING_KEY|ACCESS_KEY_ID|SECRET_ACCESS_KEY)$/
 
 function maskLiteral(raw: string): string {
   const quote = raw.startsWith('"') || raw.startsWith("'") ? raw[0] : ''
@@ -123,6 +125,20 @@ export function redact(input: string): { text: string; count: number } {
   parts.push(input.slice(cursor))
   const withoutKeys = parts.join('')
 
+  const withoutEnv = withoutKeys.replace(envAssignment, (line, prefix: string, name: string, body: string) => {
+    if (!envSecret.test(name) || !body || body.startsWith('#')) return line
+    // A hash inside quotes belongs to the value. Preserve trailing comments.
+    const quoted = /^("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')(?=[ \t]*(?:#|$))/.exec(body)
+    const startsQuoted = /^["']/.test(body)
+    const end = quoted ? quoted[0].length : startsQuoted ? -1 : body.search(/[ \t]#/)
+    const raw = body.slice(0, end < 0 ? body.length : end).trimEnd()
+    if (!raw || raw === '[REDACTED]') return line
+    const masked = quoted ? maskLiteral(raw) : '[REDACTED]'
+    if (masked === raw) return line
+    count++
+    return prefix + masked + body.slice(raw.length)
+  })
+
   // Request headers carry multiple cookies. A response sets one cookie per line.
   function maskCookie(pair: string): string {
     const equal = pair.indexOf('=')
@@ -136,7 +152,7 @@ export function redact(input: string): { text: string; count: number } {
     return pair.slice(0, equal + 1) + value.replace(raw, masked)
   }
 
-  const withoutCookies = withoutKeys.replace(
+  const withoutCookies = withoutEnv.replace(
     /^([ \t]*(set-)?cookie[ \t]*:)([^\r\n]*)/gim,
     (_, prefix: string, response: string | undefined, body: string) => {
       if (!response) return prefix + body.split(';').map(maskCookie).join(';')

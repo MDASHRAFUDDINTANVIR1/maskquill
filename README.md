@@ -79,6 +79,7 @@ console.log(result.count) // 2
 
 | Pattern | Current behavior |
 | --- | --- |
+| Environment variables | Hide values of common uppercase secret names in pasted `.env` lines. |
 | Private keys | Replace recognized private key blocks with `[REDACTED]`. |
 | HTTP cookies | Hide values in standalone `Cookie` and `Set-Cookie` header lines. |
 | Web links | Mask recognized sensitive query values in HTTP and HTTPS URLs. |
@@ -96,6 +97,26 @@ console.log(result.count) // 2
 | Unsupported | Unusual phone groupings, repeated spaces, phones attached to identifiers with a hyphen, internationalized emails, arbitrary secrets, PDFs and images. |
 
 A number that looks like a phone may be an unrelated ID. A missed match may still be sensitive. [Read the matching rules](ARCHITECTURE.md) or [inspect the test cases](redact.test.ts).
+
+### Environment variables
+
+Paste one assignment per line. MaskQuill keeps ordinary settings visible so someone reviewing the configuration can still check the port or application mode.
+
+~~~text
+Before
+PORT=8080
+export APP_SECRET="demo # value"  # staging
+BOT_TOKEN=sample==
+
+After
+PORT=8080
+export APP_SECRET="[REDACTED]"  # staging
+BOT_TOKEN=[REDACTED]
+~~~
+
+The rule recognizes uppercase names equal to or ending in an underscore followed by `PASSWORD`, `PASSWD`, `TOKEN`, `SECRET`, `API_KEY`, `SECRET_KEY`, `PRIVATE_KEY`, `SIGNING_KEY`, `ACCESS_KEY_ID` or `SECRET_ACCESS_KEY`.
+
+Review custom names, comments and multiline values manually. MaskQuill processes pasted text without loading your environment or executing shell commands.
 
 ### Private keys
 

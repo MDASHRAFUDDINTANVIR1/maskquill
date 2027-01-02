@@ -8,6 +8,22 @@ const token = testHeader + '.e30.demo_-AA'
 const oversized = Buffer.from(JSON.stringify({ alg: 'demo', id: 'x'.repeat(4096) })).toString('base64url') + '.e30.demo'
 
 const cases = [
+  ['dotenv unfinished quote', 'APP_SECRET="sample # still private', 'APP_SECRET=[REDACTED]', 1],
+  ['dotenv secret', 'JWT_SECRET=sample', 'JWT_SECRET=[REDACTED]', 1],
+  ['dotenv export', '  export CLIENT_SECRET = "demo # value"  # keep', '  export CLIENT_SECRET = "[REDACTED]"  # keep', 1],
+  ['dotenv single quotes', "SECRET_KEY='test phrase'", "SECRET_KEY='[REDACTED]'", 1],
+  ['dotenv token padding', 'SERVICE_TOKEN=sample== # staging', 'SERVICE_TOKEN=[REDACTED] # staging', 1],
+  ['dotenv unquoted spaces', 'DB_PASSWORD=two words', 'DB_PASSWORD=[REDACTED]', 1],
+  ['dotenv hash inside value', 'APP_SECRET=one#two', 'APP_SECRET=[REDACTED]', 1],
+  ['dotenv cloud credentials', 'AWS_ACCESS_KEY_ID=demo\r\nAWS_SECRET_ACCESS_KEY=sample', 'AWS_ACCESS_KEY_ID=[REDACTED]\r\nAWS_SECRET_ACCESS_KEY=[REDACTED]', 2],
+  ['dotenv private key', 'APP_PRIVATE_KEY=fixture', 'APP_PRIVATE_KEY=[REDACTED]', 1],
+  ['dotenv masked', 'SECRET=[REDACTED]\nTOKEN="[REDACTED]"', 'SECRET=[REDACTED]\nTOKEN="[REDACTED]"', 0],
+  ['dotenv empty', 'TOKEN=\nAPP_SECRET=""\nPORT=3000', 'TOKEN=\nAPP_SECRET=""\nPORT=3000', 0],
+  ['dotenv settings', 'NODE_ENV=production\nPORT=8080\nTOKEN_TTL=30\nPUBLIC_KEY=test', 'NODE_ENV=production\nPORT=8080\nTOKEN_TTL=30\nPUBLIC_KEY=test', 0],
+  ['dotenv boundary', 'NOTASECRET=public\nAPP_SECRET_FILE=demo', 'NOTASECRET=public\nAPP_SECRET_FILE=demo', 0],
+  ['dotenv contact priority', 'BOT_TOKEN=a@example.org\nUSER=b@example.org', 'BOT_TOKEN=[REDACTED]\nUSER=[EMAIL_1]', 2],
+  ['dotenv URL priority', 'SESSION_SECRET=https://app.test/?token=x', 'SESSION_SECRET=[REDACTED]', 1],
+  ['dotenv duplicate', 'TOKEN=a\nTOKEN=b', 'TOKEN=[REDACTED]\nTOKEN=[REDACTED]', 2],
   ['request cookies', 'Cookie: sid=demo; theme=dark', 'Cookie: sid=[REDACTED]; theme=[REDACTED]', 2],
   ['response attributes', 'Set-Cookie: sid=demo; Path=/; Secure; HttpOnly; SameSite=Lax', 'Set-Cookie: sid=[REDACTED]; Path=/; Secure; HttpOnly; SameSite=Lax', 1],
   ['expiry with comma', 'Set-Cookie: a=x; Expires=Wed, 21 Oct 2037 07:28:00 GMT', 'Set-Cookie: a=[REDACTED]; Expires=Wed, 21 Oct 2037 07:28:00 GMT', 1],
